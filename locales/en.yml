@@ -1,0 +1,91 @@
+en:
+  vagrant_wsl2:
+    already_running: "The distro is already running."
+    already_stopped: "The distro is already stopped."
+    not_created: "The distro has not been created. Run `vagrant up` first."
+    not_running: "The distro is not running. Run `vagrant up` to start it."
+    will_not_destroy: "The distro was not destroyed, since you declined."
+    importing: "Importing the image as WSL distro '%{name}'..."
+    from_catalog: "%{name}: %{url}"
+    downloading: "Downloading %{url}"
+    starting: "Starting WSL distro '%{name}'..."
+    halting: "Stopping the distro..."
+    destroying: "Unregistering the distro and deleting its disk..."
+    mounting_folders: "Mounting synced folders..."
+    ssh_args_ignored: |-
+      `vagrant ssh` opens a shell with wsl.exe here, not with ssh, so these
+      arguments are ignored: %{args}
+    network_ignored: |-
+      WSL2 distros all share one network, so `%{type}` has no effect.
+    port_not_remapped: |-
+      Port %{guest} was not forwarded to %{host}. WSL offers a port in the guest
+      on the Windows localhost under the same number: use localhost:%{guest}.
+
+    states:
+      short_running: "running"
+      long_running: "The distro is running. Stop it with `vagrant halt`."
+      short_stopped: "stopped"
+      long_stopped: "The distro is stopped. Start it with `vagrant up`."
+      short_not_created: "not created"
+      long_not_created: "The distro has not been created. Run `vagrant up` to create it."
+
+    errors:
+      unsupported_host: |-
+        The wsl2 provider only works on Windows, with Vagrant installed in
+        Windows rather than inside a WSL distro.
+      wsl_not_found: |-
+        wsl.exe was not found. Install WSL from an administrator terminal, then
+        restart Windows:
+
+          wsl --install --no-distribution
+      wsl_too_old: |-
+        `wsl --version` failed, so WSL is either not installed or is the old
+        version built into Windows. Update it and try again:
+
+          wsl --update
+      wsl_failed: |-
+        wsl.exe failed.
+
+        Command: %{command}
+
+        %{output}
+      no_source: |-
+        There is nothing to create the machine from. Set `config.vm.box` to a
+        box with a wsl2 version, or in the wsl2 provider block set `distro` to a
+        distro from `wsl --list --online` or `image` to a .wsl file.
+      box_image_not_found: |-
+        The box '%{name}' is not a valid wsl2 box: it has no box.wsl.
+
+        Expected: %{path}
+      image_not_found: |-
+        The image in `wsl2.image` does not exist: %{path}
+      name_taken: |-
+        WSL already has a distro named '%{name}'. Vagrant did not create it for
+        this machine, so it was left alone. Set `wsl2.name` to another name.
+      catalog_invalid: |-
+        The WSL distro catalog could not be used.
+
+        Catalog: %{url}
+        Problem: %{message}
+      distro_unknown: |-
+        There is no distro named '%{name}' in the WSL catalog.
+
+        Catalog: %{url}
+        Distros: %{names}
+      distro_legacy: |-
+        '%{name}' is only in the WSL catalog as an older Store package, which
+        this provider can't import. Use another distro, or export one you have
+        installed with `wsl --export` and set `wsl2.image` to that file.
+      distro_arch: |-
+        The WSL catalog has no %{arch} image for '%{name}'.
+      guest_setup_failed: |-
+        A command that prepares the guest failed.
+
+        %{output}
+      transfer_failed: |-
+        Copying between Windows and the guest failed.
+
+        From: %{from}
+        To: %{to}
+
+        %{output}

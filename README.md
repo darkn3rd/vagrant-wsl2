@@ -1,0 +1,196 @@
+# vagrant-wsl2
+
+A [Vagrant](https://www.vagrantup.com/) provider that runs machines as WSL2
+distros on Windows. WSL2 is part of every edition of Windows, Home included,
+so it needs neither Hyper-V Manager nor VirtualBox.
+
+A machine can come from:
+
+- a Vagrant box in the `wsl2` format, such as the Gentoo box being built in
+  [hako](https://github.com/darkn3rd/hako)
+- a distro in the Microsoft catalog, the ones `wsl --list --online` shows
+- any `.wsl` file or root filesystem tarball
+
+## Requirements
+
+- Windows 11, or a Windows 10 that can run the current WSL
+- WSL, installed or updated with `wsl --update` (`wsl --version` must work)
+- Vagrant 2.4 or later, installed in Windows and not inside a distro
+
+Tested on:
+
+| Windows | CPU | WSL | Vagrant (its Ruby) | vagrant-wsl2 | What was run |
+| --- | --- | --- | --- | --- | --- |
+| 11 Home 10.0.26300 | amd64 | 2.7.11.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with the `hako/gentoo` box (2026.12.27, not published yet), with a Gentoo image file, and with a local catalog that lists that image |
+
+Not tested yet: creating a machine from an image in the Microsoft catalog
+(finding one there works), Windows 10, and Windows on Arm. Add a row when you
+test another computer.
+
+## Install
+
+It isn't on RubyGems yet. From a checkout, with Ruby installed:
+
+```powershell
+gem build vagrant-wsl2.gemspec --output vagrant-wsl2.gem
+```
+
+```powershell
+vagrant plugin install ./vagrant-wsl2.gem
+```
+
+Don't install it next to
+[vagrant-wsl2-provider](https://github.com/LeeShan87/vagrant-wsl2-provider), a
+different plugin that also names its provider `wsl2`.
+
+## Usage
+
+From a box:
+
+```ruby
+Vagrant.configure("2") do |config|
+  config.vm.box = "hako/gentoo"
+  config.vm.provider :wsl2
+end
+```
+
+From the Microsoft catalog, without a box:
+
+```ruby
+Vagrant.configure("2") do |config|
+  config.vm.provider :wsl2 do |wsl|
+    wsl.distro = "Debian"
+  end
+end
+```
+
+From a file:
+
+```ruby
+Vagrant.configure("2") do |config|
+  config.vm.provider :wsl2 do |wsl|
+    wsl.image = "images/my-distro.wsl"
+  end
+end
+```
+
+```powershell
+vagrant up --provider wsl2
+```
+
+Supported commands: `up`, `halt`, `reload`, `destroy`, `ssh`, `provision`,
+`upload`, `status`. Not supported: `suspend`, `resume`, `package`, `snapshot`
+and `ssh-config`.
+
+[example_vagrantfile/Vagrantfile](example_vagrantfile/Vagrantfile) lists every
+option.
+
+## Configuration
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `distro` | `nil` | Create the machine from this distro in the catalog. A name such as `FedoraLinux-44`, or a family such as `Fedora` for its default distro |
+| `image` | `nil` | Create the machine from this `.wsl` file or tarball, a path or a URL |
+| `image_checksum` | `nil` | SHA256 of `image`. An image from a URL is only kept for the next machine when this is set |
+| `name` | `<folder>-<machine>` | Name of the distro in WSL |
+| `install_dir` | under `.vagrant` | Folder for the virtual disk |
+| `systemd` | `nil` | Turn systemd on or off; `nil` leaves it to the image |
+| `conf` | `{}` | More settings for `/etc/wsl.conf`, for example `{ "interop" => { "appendWindowsPath" => false } }` |
+| `catalog_url` | the Microsoft one | Another catalog in the same format, for `distro` |
+
+With `distro` or `image` set, `config.vm.box` is ignored, so one Vagrantfile
+can use a box with VirtualBox and a catalog distro with WSL2.
+
+There are no options for CPUs or memory: WSL has one setting for all distros
+together, in `%UserProfile%\.wslconfig`.
+
+## How it works
+
+| Job | How |
+| --- | --- |
+| Find a catalog image | [`DistributionInfo.json`](https://github.com/microsoft/WSL/blob/master/distributions/DistributionInfo.json), the list `wsl --install` uses. The download is checked against its SHA256 and kept in `~/.vagrant.d/wsl2` |
+| Create | `wsl --import`, so the first-run questions of a distro (user name, password) don't come up |
+| Prepare | Adds the `vagrant` user (`config.ssh.username`) with passwordless sudo rules if the image doesn't have it |
+| Configure | Sets the default user, `config.vm.hostname`, `systemd` and `conf` in `/etc/wsl.conf`, keeping the rest of the file |
+| Run commands | `wsl.exe`, for provisioners and `vagrant ssh` alike. SSH isn't used |
+| Know when it's ready | `systemctl is-system-running`; images without systemd are ready at once |
+| Keep it running | A sleeping process in the guest. Without one, WSL stopped an idle distro after about 25 seconds |
+| Stop | `wsl --terminate`, which lets systemd stop its services first |
+| Delete | `wsl --unregister` |
+
+Vagrant remembers a machine by the ID that WSL gives the distro, not by its
+name. It never changes a distro it didn't create, and `vagrant up` stops with
+an error if the name in `wsl.name` is taken.
+
+### Why not SSH
+
+All WSL2 distros share one network, so only one of them can listen on port 22.
+Each machine would need an SSH server on a port of its own, installed first in
+images that don't have one. `wsl.exe` works with any image.
+
+The consequences are that `vagrant ssh-config` prints an address that nothing
+listens on, `vagrant ssh -- <ssh options>` ignores the options, and the
+`rsync` synced folder type and the `ansible` provisioner don't work. Use
+`ansible_local`.
+
+### Synced folders
+
+Folders are mounted with `drvfs`, the filesystem WSL uses for `/mnt/c`. Files
+belong to the `vagrant` user, and unlike `/mnt/c` with its defaults, folders
+aren't world-writable: Ansible ignores an `ansible.cfg` in a folder that is.
+`mount_options`, `owner` and `group` work as usual.
+
+### Networking
+
+WSL makes a port that a guest listens on available on `localhost` in Windows,
+under the same number. Vagrant has nothing to forward, so:
+
+- `forwarded_port` does nothing. If `guest` and `host` differ, `vagrant up`
+  tells you which port to use instead.
+- `private_network` and `public_network` are ignored, with a warning.
+- Two machines, or a machine and another distro, can't listen on the same port.
+  They reach each other on `localhost`.
+
+## Things to know
+
+- **sudo may be missing.** Some images don't have it, for example a bare Gentoo
+  stage3. The sudo rules for the user are in place for when you install it, and
+  provisioners with `privileged: true` run as root without it.
+- **Commands run with `LANG=C.UTF-8`.** WSL passes in the Windows display
+  language, which the image may have no locale for. An interactive
+  `vagrant ssh` keeps what WSL sets.
+- **`systemd` can say `degraded`** while another distro is running, because
+  distros share one cgroup tree and only one gets a systemd user session.
+  `vagrant up` accepts that.
+- **Starting takes longer with other distros running.** Alone, a distro is up in
+  a few seconds. With several starting or stopping at once, WSL was seen to
+  hold single commands for 10 seconds or more.
+- **Don't name a machine with one hex digit**, such as `a` or `b`. Vagrant also
+  takes a machine name as the start of an ID in its machine index, so `b` can
+  mean another machine.
+- **Changing `/etc/wsl.conf` settings** takes effect at the next `vagrant reload`.
+- **wsl2 is not the default provider** when VirtualBox or Hyper-V is usable,
+  unless the Vagrantfile has a `config.vm.provider :wsl2` line.
+
+## Boxes
+
+[example_box/README.md](example_box/README.md) describes the `wsl2` box format.
+
+## Development
+
+The unit tests run on plain Ruby with minitest, without Vagrant or WSL:
+
+```powershell
+rake test
+```
+
+`scripts/smoke.ps1` (PowerShell 7) takes a real machine through its life in a
+separate `VAGRANT_HOME`, and removes it afterwards:
+
+```powershell
+scripts/smoke.ps1 -Box path\to\gentoo-wsl2-amd64.box
+```
+
+```powershell
+scripts/smoke.ps1 -Distro Debian
+```
