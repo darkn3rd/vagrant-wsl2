@@ -21,11 +21,10 @@ Tested on:
 
 | Windows | CPU | WSL | Vagrant (its Ruby) | vagrant-wsl2 | What was run |
 | --- | --- | --- | --- | --- | --- |
-| 11 Home 10.0.26300 | amd64 | 2.7.11.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with the `hako/gentoo` box (2026.12.27, not published yet), with a Gentoo image file, and with a local catalog that lists that image |
+| 11 Home 10.0.26300 | amd64 | 2.7.11.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with the `hako/gentoo` box (2026.12.27, not published yet), with a Gentoo image file, and with Debian 1.26.0.0 from the Microsoft catalog |
 
-Not tested yet: creating a machine from an image in the Microsoft catalog
-(finding one there works), Windows 10, and Windows on Arm. Add a row when you
-test another computer.
+Not tested yet: other distros in the Microsoft catalog, Windows 10, and Windows
+on Arm. Add a row when you test another computer.
 
 ## Install
 
