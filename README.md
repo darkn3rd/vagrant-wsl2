@@ -180,7 +180,8 @@ under the same number. Vagrant has nothing to forward, so:
 
 ## Development
 
-The unit tests run on plain Ruby with minitest, without Vagrant or WSL:
+The unit tests run on plain Ruby with minitest, without Vagrant or WSL. GitHub
+runs them on Windows for every pull request:
 
 ```powershell
 rake test
