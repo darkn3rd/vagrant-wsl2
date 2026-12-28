@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "vagrant-wsl2/action/warn_networks"
+
+class WarnNetworksTest < Minitest::Test
+  def warnings(*networks)
+    VagrantPlugins::Wsl2::Action::WarnNetworks.warnings(networks).map(&:first)
+  end
+
+  def test_warnings
+    assert_empty warnings([:forwarded_port, { id: "ssh", guest: 22, host: 2222 }])
+    assert_empty warnings([:forwarded_port, { guest: 8080, host: 8080 }])
+    assert_empty warnings([:forwarded_port, { guest: 80, host: 8080, disabled: true }])
+    assert_equal [:port_not_remapped], warnings([:forwarded_port, { guest: 80, host: 8080 }])
+    assert_equal [:network_ignored], warnings([:private_network, { ip: "10.0.0.2" }])
+  end
+end

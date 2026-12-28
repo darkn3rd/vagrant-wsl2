@@ -1,0 +1,32 @@
+# Every option of the wsl2 provider, with its default. Copy the lines you need.
+Vagrant.configure("2") do |config|
+  # A box with a wsl2 version. Not needed with wsl.distro or wsl.image.
+  config.vm.box = "hako/gentoo"
+
+  # Written to /etc/wsl.conf. Without it the guest has the name of the computer.
+  # config.vm.hostname = "dev"
+
+  config.vm.provider :wsl2 do |wsl|
+    # A distro from `wsl --list --online`, instead of a box.
+    # wsl.distro = "Debian"
+
+    # A .wsl file or root filesystem tarball, instead of a box: a path or URL.
+    # wsl.image          = "images/my-distro.wsl"
+    # wsl.image_checksum = nil   # SHA256
+
+    # Name in WSL. The default is made from the folder and the machine name.
+    # wsl.name = nil
+
+    # Folder for the virtual disk. The default is under .vagrant.
+    # wsl.install_dir = nil
+
+    # true or false; nil leaves it to the image.
+    # wsl.systemd = nil
+
+    # Other settings for /etc/wsl.conf.
+    # wsl.conf = { "interop" => { "appendWindowsPath" => false } }
+
+    # Where wsl.distro is looked up.
+    # wsl.catalog_url = "https://raw.githubusercontent.com/microsoft/WSL/master/distributions/DistributionInfo.json"
+  end
+end

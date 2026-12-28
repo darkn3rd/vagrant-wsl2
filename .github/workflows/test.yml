@@ -1,0 +1,36 @@
+name: Unit tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Windows, Ruby ${{ matrix.ruby }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.3 is the Ruby inside Vagrant 2.4.9.
+        ruby: ["3.3", "3.4"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+      # Not `bundle install`: the Gemfile also builds Vagrant from source,
+      # which these tests don't use.
+      - run: gem install --no-document minitest:5.25.4 rake:13.2.1
+      - run: rake test
+      - run: gem build vagrant-wsl2.gemspec
