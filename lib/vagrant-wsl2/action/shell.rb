@@ -16,6 +16,7 @@ module VagrantPlugins
           env[:ui].warn(I18n.t("vagrant_wsl2.ssh_args_ignored", args: extra.join(" "))) if extra.any?
 
           provider = env[:machine].provider
+          provider.driver.wait_until_found
           Vagrant::Util::SafeExec.exec(Wsl.path, *provider.driver.shell_args(provider.username))
         end
       end

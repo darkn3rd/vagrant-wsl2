@@ -75,6 +75,7 @@ Vagrant.configure("2") do |config|
   config.vm.network "forwarded_port", guest: 80, host: 8080
   config.vm.provider(:wsl2) { |wsl| wsl.name = "$name"; $from }
   config.vm.provision "file", source: "files/.", destination: "/tmp/up"
+  config.vm.provision "shell", inline: "echo ran >> /root/always", run: "always"
   config.vm.provision "shell", inline: "id -un > /tmp/root-ran; echo provisioned as `$(id -un)"
   config.vm.provision "shell", path: "user.sh", privileged: false, args: ["a b", "c"]
 end
@@ -121,6 +122,12 @@ end
 
     $v = (& vagrant up) -join "`n"
     Assert 'second up does nothing' ($v -match 'already running') $v
+    # As an `up` that was interrupted before it mounted the folders leaves it.
+    & wsl.exe -d $name -u root --cd / --exec sh -c 'umount /vagrant && rm /tmp/user-ran'
+    if ($LASTEXITCODE -ne 0) { throw 'could not unmount /vagrant' }
+    Vagrant-Ok up --provision
+    $v = (& wsl.exe -d $name -u root --exec sh -c 'cat /vagrant/files/one.txt; echo; cat /tmp/user-ran; echo; grep -c ran /root/always') -join ' '
+    Assert 'up --provision on a running machine mounts folders and provisions' ($v -eq 'one vagrant|a b|c| 3') $v
     Vagrant-Ok halt
     Assert 'status is stopped' (($v = Get-MachineState) -eq 'stopped') $v
     Vagrant-Ok up

@@ -137,7 +137,8 @@ listens on, `vagrant ssh -- <ssh options>` ignores the options, and the
 Folders are mounted with `drvfs`, the filesystem WSL uses for `/mnt/c`. Files
 belong to the `vagrant` user, and unlike `/mnt/c` with its defaults, folders
 aren't world-writable: Ansible ignores an `ansible.cfg` in a folder that is.
-`mount_options`, `owner` and `group` work as usual.
+`mount_options`, `owner` and `group` work as usual. An owner or group that a
+provisioner creates later has to be given as a number.
 
 ### Networking
 
@@ -168,6 +169,8 @@ under the same number. Vagrant has nothing to forward, so:
   takes a machine name as the start of an ID in its machine index, so `b` can
   mean another machine.
 - **Changing `/etc/wsl.conf` settings** takes effect at the next `vagrant reload`.
+  Removing one from the Vagrantfile (`hostname`, `systemd` or part of `conf`)
+  leaves the old value in the guest: set the value you want, or edit the file.
 - **wsl2 is not the default provider** when VirtualBox or Hyper-V is usable,
   unless the Vagrantfile has a `config.vm.provider :wsl2` line.
 

@@ -59,6 +59,14 @@ module VagrantPlugins
         error_key(:guest_setup_failed)
       end
 
+      class IdNotFound < Wsl2Error
+        error_key(:id_not_found)
+      end
+
+      class ImportedIdNotFound < Wsl2Error
+        error_key(:imported_id_not_found)
+      end
+
       class TransferFailed < Wsl2Error
         error_key(:transfer_failed)
       end

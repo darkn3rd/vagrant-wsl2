@@ -44,13 +44,21 @@ module VagrantPlugins
 
         private
 
-        # Leaves nothing half-made: the next `vagrant up` starts over.
+        # Leaves nothing half-made: the next `vagrant up` starts over. If the
+        # distro can't be removed, the machine keeps its id, so that `vagrant
+        # destroy` can: clearing it would delete the folder with the disk.
         def set_up(machine)
           machine.provider.driver.ensure_user(machine.provider.username)
         rescue StandardError
+          remove(machine)
+          raise
+        end
+
+        def remove(machine)
           machine.provider.driver.destroy
           machine.id = nil
-          raise
+        rescue StandardError => e
+          machine.ui.warn(I18n.t("vagrant_wsl2.not_removed", message: e.message))
         end
 
         def distro_name(machine, driver)

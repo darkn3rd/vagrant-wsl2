@@ -8,7 +8,9 @@ class DriverTest < Minitest::Test
   Distro = Wsl2::Registry::Distro
   Result = Wsl2::Wsl::Result
 
-  FakeRegistry = Struct.new(:distros)
+  FakeRegistry = Struct.new(:distros) do
+    def name(id) = distros.find { |distro| distro.id == id }&.name
+  end
 
   # Records each wsl.exe call and answers it from the block.
   class FakeWsl
@@ -77,6 +79,23 @@ class DriverTest < Minitest::Test
     never = FakeWsl.new { Result.new(nil, "WSL_E_DISTRO_NOT_FOUND", "") }
     assert_raises(Wsl2::Errors::WslFailed) { driver(never).execute("true") }
     assert_equal Wsl2::Driver::NOT_FOUND_RETRIES + 1, never.calls.size
+  end
+
+  def test_user_ids
+    ids = ->(out, *who) { driver(FakeWsl.new { Result.new(0, out, "") }).user_ids(*who) }
+    assert_equal({ uid: "1000", gid: "33" }, ids.call("uid=1000\ngid=33\n", "vagrant", "www-data"))
+
+    error = assert_raises(Wsl2::Errors::IdNotFound) { ids.call("uid=\ngid=33\n", "deploy", "www-data") }
+    assert_equal({ kind: "user", name: "deploy" }, error.extra_data)
+    error = assert_raises(Wsl2::Errors::IdNotFound) { ids.call("uid=1000\ngid=\n", "vagrant", "web") }
+    assert_equal({ kind: "group", name: "web" }, error.extra_data)
+  end
+
+  def test_import_returns_the_id_or_raises
+    assert_equal "{1}", driver(FakeWsl.new).import("BOX", "C:/dir", "C:/image")
+    assert_raises(Wsl2::Errors::ImportedIdNotFound) do
+      driver(FakeWsl.new, distros: []).import("box", "C:/dir", "C:/image")
+    end
   end
 
   def test_configure_only_stops_the_distro_for_a_change

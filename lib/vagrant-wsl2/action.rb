@@ -10,6 +10,7 @@ module VagrantPlugins
 
       action_root = Pathname.new(File.expand_path("action", __dir__))
       autoload :Destroy,         action_root.join("destroy")
+      autoload :EnsureUser,      action_root.join("ensure_user")
       autoload :Halt,            action_root.join("halt")
       autoload :Import,          action_root.join("import")
       autoload :IsUp,            action_root.join("is_up")
@@ -41,11 +42,17 @@ module VagrantPlugins
         end
       end
 
+      # A running machine still gets provisioners that are due, and the folders
+      # that an interrupted `vagrant up` didn't mount.
       def self.action_start
         builder.tap do |b|
           b.use Call, IsUp do |env, b2|
             if env[:result]
               b2.use Message, message("already_running")
+              b2.use Provision
+              b2.use SyncedFolders
+              b2.use EnsureUser
+              b2.use WaitForCommunicator, [:running]
               next
             end
 
@@ -53,6 +60,7 @@ module VagrantPlugins
             b2.use SyncedFolderCleanup
             b2.use SyncedFolders
             b2.use WarnNetworks
+            b2.use EnsureUser
             b2.use Start
             b2.use WaitForCommunicator, [:running]
           end

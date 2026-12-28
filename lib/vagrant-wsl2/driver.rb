@@ -36,8 +36,15 @@ module VagrantPlugins
       # with its services. A process that a session leaves behind keeps it up.
       KEEPALIVE_PID = "/run/vagrant-wsl2.pid"
       KEEPALIVE = <<~SH
+        command -v setsid >/dev/null || { echo "The image has no setsid command (util-linux or busybox)." >&2; exit 1; }
+        rm -f #{KEEPALIVE_PID}
         setsid sh -c 'echo $$ > #{KEEPALIVE_PID}; while :; do sleep 86400; done' </dev/null >/dev/null 2>&1 &
-        until [ -s #{KEEPALIVE_PID} ]; do sleep 0.1; done
+        tries=0
+        until [ -s #{KEEPALIVE_PID} ]; do
+          tries=$((tries + 1))
+          [ $tries -le 100 ] || { echo "The process that keeps the distro running did not start." >&2; exit 1; }
+          sleep 0.1
+        done
       SH
       KEPT = "[ -s #{KEEPALIVE_PID} ] && kill -0 \"$(cat #{KEEPALIVE_PID})\" 2>/dev/null"
 
@@ -66,7 +73,7 @@ module VagrantPlugins
 
       # The distro's current name, or nil when it's not registered any more.
       def name
-        @registry.distros.find { |distro| distro.id == @id }&.name
+        @registry.name(@id)
       end
 
       def state
@@ -90,6 +97,7 @@ module VagrantPlugins
       def import(new_name, dir, image)
         @wsl.run!("--import", new_name, windows_path(dir), windows_path(image), "--version", "2")
         @id = @registry.distros.find { |distro| distro.name.casecmp?(new_name) }&.id
+        @id || raise(Errors::ImportedIdNotFound, name: new_name)
       end
 
       # Runs a shell command in the guest. Starts the distro if it's stopped.
@@ -117,6 +125,12 @@ module VagrantPlugins
         raise Errors::GuestSetupFailed, output: result.output
       end
 
+      # For commands that go straight to the terminal, which execute can't
+      # try again.
+      def wait_until_found
+        execute("true")
+      end
+
       # wsl.exe arguments for an interactive shell.
       def shell_args(user)
         ["-d", name!, "-u", user, "--cd", "~"]
@@ -140,9 +154,9 @@ module VagrantPlugins
       end
 
       # Creates user with passwordless sudo, unless the image has it already.
+      # The shell provisioner leaves its script behind, which another user
+      # couldn't overwrite after `config.ssh.username` changes.
       def ensure_user(user)
-        return if user == "root"
-
         execute!(<<~SH)
           set -e
           user=#{quote(user)}
@@ -154,10 +168,13 @@ module VagrantPlugins
               adduser -D -s "$shell" "$user"
             fi
           fi
-          if [ ! -e "/etc/sudoers.d/$user" ]; then
+          if [ "$user" != root ] && [ ! -e "/etc/sudoers.d/$user" ]; then
             mkdir -p /etc/sudoers.d
             printf '%s ALL=(ALL) NOPASSWD: ALL\\n' "$user" > "/etc/sudoers.d/$user"
             chmod 0440 "/etc/sudoers.d/$user"
+          fi
+          if [ -e /tmp/vagrant-shell ]; then
+            chown -h "$user" /tmp/vagrant-shell
           fi
         SH
       end
@@ -178,8 +195,10 @@ module VagrantPlugins
       end
 
       def user_ids(user, group = nil)
-        ids = execute!("id -u #{quote(user)}; #{group_id(user, group)}").stdout.split
-        { uid: ids[0], gid: ids[1] }
+        found = execute!("echo uid=$(#{user_id(user)}); echo gid=$(#{group_id(user, group)})").stdout
+        uid = found[/^uid=(\d+)$/, 1] || raise(Errors::IdNotFound, kind: "user", name: user)
+        gid = found[/^gid=(\d+)$/, 1] || raise(Errors::IdNotFound, kind: "group", name: group || user)
+        { uid: uid, gid: gid }
       end
 
       def mount(host_path, guest_path, options)
@@ -216,8 +235,12 @@ module VagrantPlugins
         name || raise(Errors::WslFailed, command: "wsl.exe", output: "distro #{@id} is not registered")
       end
 
+      def user_id(user)
+        user.to_s.match?(/\A\d+\z/) ? "echo #{user}" : "id -u #{quote(user)} 2>/dev/null"
+      end
+
       def group_id(user, group)
-        return "id -g #{quote(user)}" unless group
+        return "id -g #{quote(user)} 2>/dev/null" unless group
         return "echo #{group}" if group.to_s.match?(/\A\d+\z/)
 
         "grep #{quote("^#{group}:")} /etc/group | cut -d: -f3"

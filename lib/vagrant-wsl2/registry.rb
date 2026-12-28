@@ -8,31 +8,61 @@ module VagrantPlugins
     module Registry
       KEY = 'Software\Microsoft\Windows\CurrentVersion\Lxss'
 
+      # ERROR_FILE_NOT_FOUND and ERROR_KEY_DELETED
+      GONE = [2, 1018].freeze
+
       Distro = Struct.new(:id, :name)
 
       module_function
 
-      def distros
-        require "win32/registry"
-
-        found = []
-        Win32::Registry::HKEY_CURRENT_USER.open(KEY) do |lxss|
-          lxss.each_key do |id, _|
-            next unless id.start_with?("{")
-
-            name = lxss.open(id) { |key| read(key, "DistributionName") }
-            found << Distro.new(id, name) if name
+      # Leaves out a distro that can't be read, such as one that is being
+      # unregistered right now.
+      def distros(root = current_user)
+        open_lxss(root) do |lxss|
+          ids = []
+          lxss.each_key { |id, _| ids << id if id.start_with?("{") }
+          ids.filter_map do |id|
+            Distro.new(id, read_name(lxss, id))
+          rescue Win32::Registry::Error
+            nil
           end
-        end
-        found
-      rescue Win32::Registry::Error
-        [] # WSL has never had a distro for this user
+        end || []
       end
 
-      def read(key, value)
-        key[value].encode(Encoding::UTF_8)
-      rescue Win32::Registry::Error
-        nil
+      # The name of one distro, or nil when it isn't registered. Any other
+      # failure is raised: taken for "not registered", it would make Vagrant
+      # create the machine again.
+      def name(id, root = current_user)
+        open_lxss(root) { |lxss| read_name(lxss, id) }
+      rescue Win32::Registry::Error => e
+        raise unless GONE.include?(e.code)
+      end
+
+      # Returns nil when the key doesn't exist: WSL has never had a distro for
+      # this user.
+      def open_lxss(root)
+        lxss = begin
+          root.open(KEY)
+        rescue Win32::Registry::Error => e
+          raise unless GONE.include?(e.code)
+
+          return nil
+        end
+        begin
+          yield lxss
+        ensure
+          lxss.close
+        end
+      end
+
+      def read_name(lxss, id)
+        lxss.open(id) { |key| key["DistributionName"].encode(Encoding::UTF_8) }
+      end
+
+      def current_user
+        require "win32/registry"
+
+        Win32::Registry::HKEY_CURRENT_USER
       end
     end
   end

@@ -15,6 +15,11 @@ en:
     ssh_args_ignored: |-
       `vagrant ssh` opens a shell with wsl.exe here, not with ssh, so these
       arguments are ignored: %{args}
+    not_removed: |-
+      The distro could not be set up, and removing it failed too. Remove it with
+      `vagrant destroy`.
+
+      %{message}
     network_ignored: |-
       WSL2 distros all share one network, so `%{type}` has no effect.
     port_not_remapped: |-
@@ -82,6 +87,16 @@ en:
         A command that prepares the guest failed.
 
         %{output}
+      id_not_found: |-
+        The guest has no %{kind} '%{name}', which a synced folder or an upload
+        needs. If a provisioner creates it later, set its number instead of its
+        name.
+      imported_id_not_found: |-
+        WSL imported '%{name}', but it is missing from the distros registered
+        for this Windows user, so Vagrant can't manage it. If `wsl --list` shows
+        it, remove it before you try again:
+
+          wsl --unregister %{name}
       transfer_failed: |-
         Copying between Windows and the guest failed.
 

@@ -11,6 +11,7 @@ module VagrantPlugins
 
         def call(env)
           machine = env[:machine]
+          machine.provider.driver.wait_until_found
           args = machine.provider.driver.command_args(
             env[:ssh_run_command],
             user:  machine.provider.username,
