@@ -2,6 +2,7 @@
 Vagrant.configure("2") do |config|
   # A box with a wsl2 version. Not needed with wsl.distro or wsl.image.
   config.vm.box = "hako/gentoo"
+  config.vm.box_url = "https://darkn3rd.github.io/hako/gentoo.json"
 
   # Written to /etc/wsl.conf. Without it the guest has the name of the computer.
   # config.vm.hostname = "dev"
