@@ -13,6 +13,14 @@ description = "Install Vagrant if it's missing"
 run = "command -v vagrant >/dev/null || brew install --cask vagrant"
 run_windows = '''powershell.exe -NoProfile -Command "if (-not (Get-Command vagrant.exe -ErrorAction SilentlyContinue)) { if (-not (Get-Command choco.exe -ErrorAction SilentlyContinue)) { Write-Error 'Chocolatey is required to install Vagrant.'; exit 1 }; choco.exe install vagrant -y; exit $LASTEXITCODE }"'''
 
+[tasks.doctor]
+description = "Check the tools and setup on this computer"
+run = "make doctor"
+raw = true
+# The PATH from before mise adds its tools, to check your own shell. Windows may
+# spell it Path.
+env.DOCTOR_CALLER_PATH = "{{ get_env(name='PATH', default=get_env(name='Path', default='')) }}"
+
 [tasks.test]
 description = "Run the unit tests"
 run = "make test"

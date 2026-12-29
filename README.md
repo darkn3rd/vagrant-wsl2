@@ -194,6 +194,14 @@ mise run deps
 
 `mise tasks` lists the other tasks, one for each Makefile target.
 
+`mise run doctor` or `make doctor` checks the setup: WSL, Vagrant, the plugin,
+the development tools and whether mise is activated. It changes nothing and
+suggests a fix for each problem. Without Make or mise, on Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/doctor.ps1
+```
+
 The unit tests run on plain Ruby with minitest, without Vagrant or WSL. GitHub
 runs them on Windows for every pull request:
 

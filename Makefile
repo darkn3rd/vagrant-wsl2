@@ -17,10 +17,11 @@ BOX ?=
 SMOKE_SOURCE = $(if $(BOX),-Box "$(BOX)",$(if $(IMAGE),-Image "$(IMAGE)",-Distro "$(DISTRO)"))
 
 .DEFAULT_GOAL := help
-.PHONY: help test build install uninstall smoke clean \
+.PHONY: help doctor test build install uninstall smoke clean \
 	check-release publish tag github-release release release-manual
 
 help:
+	@echo make doctor     - check the tools and setup on this computer
 	@echo make test       - run the unit tests
 	@echo make build      - build $(GEM)
 	@echo make install    - build the gem and install it into Vagrant
@@ -33,6 +34,13 @@ help:
 	@echo make github-release - create the $(TAG) GitHub release with the gem
 	@echo make release        - check-release, test, tag: GitHub Actions publishes the tag
 	@echo make release-manual - the same without GitHub Actions: publish, tag, github-release
+
+doctor:
+ifeq ($(OS),Windows_NT)
+	@powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/doctor.ps1
+else
+	@sh scripts/doctor.sh
+endif
 
 test:
 	rake test
