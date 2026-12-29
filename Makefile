@@ -47,8 +47,9 @@ test:
 
 build: $(GEM)
 
+# Ruby drops the single quotes on Windows unless there is a space in the code
 $(GEM): $(SOURCES)
-	ruby -rfileutils -e "FileUtils.mkdir_p('pkg')"
+	ruby -rfileutils -e "FileUtils.mkdir_p 'pkg'"
 	gem build $(NAME).gemspec --strict --output $@
 
 install: $(GEM)
@@ -61,7 +62,7 @@ smoke:
 	pwsh -NoProfile -File scripts/smoke.ps1 $(SMOKE_SOURCE)
 
 clean:
-	ruby -rfileutils -e "FileUtils.rm_rf('pkg')"
+	ruby -rfileutils -e "FileUtils.rm_rf 'pkg'"
 
 # A release must come from a clean, pushed tree, and its version must not be on
 # RubyGems or tagged yet: a pushed gem version can't be replaced, only yanked.
