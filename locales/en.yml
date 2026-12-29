@@ -45,9 +45,20 @@ en:
           wsl --install --no-distribution
       wsl_too_old: |-
         `wsl --version` failed, so WSL is either not installed or is the old
-        version built into Windows. Update it and try again:
+        version built into Windows.
+
+        If it isn't installed, run this in an administrator terminal, then
+        restart Windows:
+
+          wsl --install --no-distribution
+
+        If it's the old version, update it:
 
           wsl --update
+
+        If neither works, install the .msi file for your computer from
+        https://github.com/microsoft/WSL/releases, and turn on the Windows
+        feature "Virtual Machine Platform".
       wsl_failed: |-
         wsl.exe failed.
 
