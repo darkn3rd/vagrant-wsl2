@@ -6,7 +6,7 @@ so it needs neither Hyper-V Manager nor VirtualBox.
 
 A machine can come from:
 
-- a Vagrant box in the `wsl2` format, such as the Gentoo box being built in
+- a Vagrant box in the `wsl2` format, such as `hako/gentoo` (amd64) from
   [hako](https://github.com/darkn3rd/hako)
 - a distro in the Microsoft catalog, the ones `wsl --list --online` shows
 - any `.wsl` file or root filesystem tarball
@@ -21,8 +21,8 @@ Tested on:
 
 | Windows | CPU | WSL | Vagrant (its Ruby) | vagrant-wsl2 | What was run |
 | --- | --- | --- | --- | --- | --- |
-| 11 Home 10.0.26300 | amd64 | 2.7.11.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with the `hako/gentoo` box (2026.12.27, not published yet), with a Gentoo image file, and with Debian 1.26.0.0 from the Microsoft catalog |
-| Server 2025 10.0.26100 | amd64 | 3.0.5.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with Debian 1.26.0.0 from the Microsoft catalog |
+| 11 Home 10.0.26300 | amd64 | 2.7.11.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with a local build of the `hako/gentoo` box (2026.12.27), with a Gentoo image file, and with Debian 1.26.0.0 from the Microsoft catalog |
+| Server 2025 10.0.26100 | amd64 | 3.0.5.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with the `hako/gentoo` box (2026.12.29) and with Debian 1.26.0.0 from the Microsoft catalog; `vagrant up` downloads and starts `hako/gentoo` from its catalog |
 
 Not tested yet: other distros in the Microsoft catalog, Windows 10, and Windows
 on Arm. Add a row when you test another computer.
@@ -83,12 +83,13 @@ Vagrant.configure("2") do |config|
 end
 ```
 
-From a box in the `wsl2` format (`hako/gentoo` isn't published yet, so put the
-name of your own box here):
+From a box in the `wsl2` format. `hako/gentoo` isn't in HashiCorp's registry, so
+`box_url` tells Vagrant where to find it:
 
 ```ruby
 Vagrant.configure("2") do |config|
   config.vm.box = "hako/gentoo"
+  config.vm.box_url = "https://darkn3rd.github.io/hako/gentoo.json"
   config.vm.provider :wsl2
 end
 ```
