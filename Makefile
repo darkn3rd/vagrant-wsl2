@@ -1,7 +1,13 @@
-# Shortcuts for development. Recipes only use commands that work the same in
-# cmd.exe and sh, because GNU Make on Windows can use either.
+# Shortcuts for development and releases. The development recipes only use
+# commands that work the same in cmd.exe and sh, because GNU Make on Windows can
+# use either. The release ones need bash and curl: run them on macOS or Linux.
 
-GEM := vagrant-wsl2.gem
+NAME := vagrant-wsl2
+VERSION := $(shell ruby -r ./lib/$(NAME)/version -e "print VagrantPlugins::Wsl2::VERSION")
+TAG := v$(VERSION)
+GEM := pkg/$(NAME)-$(VERSION).gem
+SOURCES := $(NAME).gemspec README.md LICENSE \
+	$(wildcard lib/*.rb lib/*/*.rb lib/*/*/*.rb locales/*.yml)
 
 # What `make smoke` creates its machine from. BOX wins over IMAGE, then DISTRO.
 DISTRO ?= Debian
@@ -11,7 +17,8 @@ BOX ?=
 SMOKE_SOURCE = $(if $(BOX),-Box "$(BOX)",$(if $(IMAGE),-Image "$(IMAGE)",-Distro "$(DISTRO)"))
 
 .DEFAULT_GOAL := help
-.PHONY: help test build install uninstall smoke clean
+.PHONY: help test build install uninstall smoke clean \
+	check-release publish tag github-release release
 
 help:
 	@echo make test       - run the unit tests
@@ -19,22 +26,51 @@ help:
 	@echo make install    - build the gem and install it into Vagrant
 	@echo make uninstall  - remove the plugin from Vagrant
 	@echo make smoke      - test a real machine, Windows only: DISTRO=name, IMAGE=file or BOX=file
-	@echo make clean      - delete built gems
+	@echo make clean      - delete the pkg folder
+	@echo make check-release  - check that $(VERSION) can be released
+	@echo make publish        - push $(GEM) to RubyGems
+	@echo make tag            - create and push the $(TAG) tag
+	@echo make github-release - create the $(TAG) GitHub release with the gem
+	@echo make release        - check-release, test, publish, tag, github-release
 
 test:
 	rake test
 
-build:
-	gem build vagrant-wsl2.gemspec --strict --output $(GEM)
+build: $(GEM)
 
-install: build
+$(GEM): $(SOURCES)
+	ruby -rfileutils -e "FileUtils.mkdir_p('pkg')"
+	gem build $(NAME).gemspec --strict --output $@
+
+install: $(GEM)
 	vagrant plugin install ./$(GEM)
 
 uninstall:
-	vagrant plugin uninstall vagrant-wsl2
+	vagrant plugin uninstall $(NAME)
 
 smoke:
 	pwsh -NoProfile -File scripts/smoke.ps1 $(SMOKE_SOURCE)
 
 clean:
-	ruby -rfileutils -e "FileUtils.rm_f(Dir['*.gem'])"
+	ruby -rfileutils -e "FileUtils.rm_rf('pkg')"
+
+# A release must come from a clean, pushed tree, and its version must not be on
+# RubyGems or tagged yet: a pushed gem version can't be replaced, only yanked.
+check-release:
+	@scripts/check-release $(NAME) "$(VERSION)" $(TAG)
+
+# gem push asks for an MFA code from your authenticator app
+publish: $(GEM)
+	gem push $(GEM)
+
+tag:
+	git tag -a $(TAG) -m "$(NAME) $(VERSION)"
+	git push origin $(TAG)
+
+github-release: $(GEM)
+	gh release create $(TAG) $(GEM) --title $(TAG) --generate-notes --verify-tag
+
+release: check-release test
+	$(MAKE) publish
+	$(MAKE) tag
+	$(MAKE) github-release
