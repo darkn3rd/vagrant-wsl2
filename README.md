@@ -29,7 +29,27 @@ on Arm. Add a row when you test another computer.
 
 ## Install
 
-It isn't on RubyGems yet. From a checkout, with Ruby installed:
+```powershell
+vagrant plugin install vagrant-wsl2
+```
+
+Each [GitHub release](https://github.com/darkn3rd/vagrant-wsl2/releases) has the
+gem too, for when RubyGems.org is down or if you prefer it. Download it, then:
+
+```powershell
+vagrant plugin install ./vagrant-wsl2-0.1.0.gem --plugin-clean-sources
+```
+
+`--plugin-clean-sources` keeps Vagrant from contacting RubyGems.org, which it
+otherwise does even for a downloaded gem. With the
+[GitHub CLI](https://cli.github.com/), you can check that a gem from a GitHub
+release was built by this repository's release workflow:
+
+```powershell
+gh attestation verify vagrant-wsl2-0.1.0.gem --repo darkn3rd/vagrant-wsl2
+```
+
+To install from a checkout instead, with Ruby installed:
 
 ```powershell
 gem build vagrant-wsl2.gemspec --output vagrant-wsl2.gem
@@ -45,15 +65,6 @@ different plugin that also names its provider `wsl2`.
 
 ## Usage
 
-From a box:
-
-```ruby
-Vagrant.configure("2") do |config|
-  config.vm.box = "hako/gentoo"
-  config.vm.provider :wsl2
-end
-```
-
 From the Microsoft catalog, without a box:
 
 ```ruby
@@ -61,6 +72,16 @@ Vagrant.configure("2") do |config|
   config.vm.provider :wsl2 do |wsl|
     wsl.distro = "Debian"
   end
+end
+```
+
+From a box in the `wsl2` format (`hako/gentoo` isn't published yet, so put the
+name of your own box here):
+
+```ruby
+Vagrant.configure("2") do |config|
+  config.vm.box = "hako/gentoo"
+  config.vm.provider :wsl2
 end
 ```
 
@@ -268,3 +289,35 @@ scripts/smoke.ps1 -Box path\to\gentoo-wsl2-amd64.box
 ```powershell
 scripts/smoke.ps1 -Distro Debian
 ```
+
+### Releasing
+
+Pushing a version tag runs
+[release.yml](.github/workflows/release.yml), which tests and builds the gem,
+then publishes that one file to RubyGems.org and as a GitHub release, each with
+a signed attestation. If one of the two is down, the other still goes ahead:
+re-run the failed job later. What is already published is skipped. A version
+can't be replaced on RubyGems.org, so run `scripts/smoke.ps1` first.
+
+1. Change `VERSION` in `lib/vagrant-wsl2/version.rb` and merge that to `main`.
+2. Tag that commit with the same version and push the tag:
+
+```shell
+git tag v0.1.0
+```
+
+```shell
+git push origin v0.1.0
+```
+
+The workflow uses
+[trusted publishing](https://guides.rubygems.org/trusted-publishing/), so there
+is no API key to store. It needs this setup once, before the first release:
+
+1. On RubyGems.org, add a pending trusted publisher for the gem `vagrant-wsl2`,
+   with the repository `darkn3rd/vagrant-wsl2`, the workflow `release.yml` and
+   the environment `release`. It expires after 12 hours, so add it on the day of
+   the release. The first release makes it permanent.
+2. In the GitHub repository, add an Actions variable `RUBYGEMS_OWNER_ID` with
+   the account ID that the Pending Trusted Publishers page shows. It can be
+   removed after the first release.

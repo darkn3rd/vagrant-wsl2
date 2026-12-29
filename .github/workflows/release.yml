@@ -1,0 +1,111 @@
+name: Release
+
+# Publishes the gem to RubyGems.org and GitHub Releases when a version tag such
+# as v0.1.0 is pushed.
+# See "Releasing" in README.md for the setup this needs on RubyGems.org.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: "3.3"
+      - name: Check that the tag matches the gem version
+        run: |
+          version="$(ruby -r ./lib/vagrant-wsl2/version -e 'print VagrantPlugins::Wsl2::VERSION')"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in lib/vagrant-wsl2/version.rb"
+            exit 1
+          fi
+      - run: gem install --no-document minitest:6.1.0 rake:13.2.1
+      - run: rake test
+      - run: gem build vagrant-wsl2.gemspec --strict
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gem
+          path: "*.gem"
+          if-no-files-found: error
+
+  # The two jobs below don't wait for each other, so one site being down doesn't
+  # hold up the other: re-run the failed job later. Both skip what is already
+  # there, for example after a release made by hand.
+  rubygems:
+    name: Push to RubyGems.org
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      id-token: write # trusted publishing and the Sigstore attestation
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gem
+      - name: Check if this version is already on RubyGems.org
+        id: check
+        run: |
+          code="$(curl -s -o /dev/null -w '%{http_code}' --retry 3 \
+            "https://rubygems.org/api/v2/rubygems/vagrant-wsl2/versions/${GITHUB_REF_NAME#v}.json" || true)"
+          if [ "$code" = 200 ]; then
+            echo "::notice::$GITHUB_REF_NAME is already on RubyGems.org, nothing to push"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        if: steps.check.outputs.published != 'true'
+        with:
+          ruby-version: "3.3"
+          # From 4.1 on, gem push attaches a Sigstore attestation in GitHub Actions.
+          rubygems: "4.1.4"
+      - uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
+        if: steps.check.outputs.published != 'true'
+        with:
+          # Only needed for the first release, while the publisher is pending.
+          owner: ${{ vars.RUBYGEMS_OWNER_ID }}
+      - if: steps.check.outputs.published != 'true'
+        run: gem push ./*.gem
+
+  github-release:
+    name: Create the GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write # signs the attestation
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: gem
+      - name: Check if the release already exists
+        id: check
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "::notice::Release $GITHUB_REF_NAME already exists, nothing to create"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        if: steps.check.outputs.published != 'true'
+        with:
+          subject-path: "*.gem"
+      - if: steps.check.outputs.published != 'true'
+        run: gh release create "$GITHUB_REF_NAME" ./*.gem --title "$GITHUB_REF_NAME" --verify-tag --generate-notes
