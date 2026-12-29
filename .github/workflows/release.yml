@@ -33,7 +33,7 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match version $version in lib/vagrant-wsl2/version.rb"
             exit 1
           fi
-      - run: gem install --no-document minitest:5.25.4 rake:13.2.1
+      - run: gem install --no-document minitest:6.1.0 rake:13.2.1
       - run: rake test
       - run: gem build vagrant-wsl2.gemspec --strict
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
