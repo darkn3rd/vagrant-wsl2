@@ -32,6 +32,22 @@ on Arm. Add a row when you test another computer.
 vagrant plugin install vagrant-wsl2
 ```
 
+Each [GitHub release](https://github.com/darkn3rd/vagrant-wsl2/releases) has the
+gem too, for when RubyGems.org is down or if you prefer it. Download it, then:
+
+```powershell
+vagrant plugin install ./vagrant-wsl2-0.1.0.gem --plugin-clean-sources
+```
+
+`--plugin-clean-sources` keeps Vagrant from contacting RubyGems.org, which it
+otherwise does even for a downloaded gem. With the
+[GitHub CLI](https://cli.github.com/), you can check that a gem from a GitHub
+release was built by this repository's release workflow:
+
+```powershell
+gh attestation verify vagrant-wsl2-0.1.0.gem --repo darkn3rd/vagrant-wsl2
+```
+
 To install from a checkout instead, with Ruby installed:
 
 ```powershell
@@ -207,8 +223,10 @@ scripts/smoke.ps1 -Distro Debian
 
 Pushing a version tag runs
 [release.yml](.github/workflows/release.yml), which tests and builds the gem,
-pushes it to RubyGems.org and creates a GitHub release. A version can't be
-pushed twice, so run `scripts/smoke.ps1` first.
+then publishes that one file to RubyGems.org and as a GitHub release, each with
+a signed attestation. If one of the two is down, the other still goes ahead:
+re-run the failed job later. What is already published is skipped. A version
+can't be replaced on RubyGems.org, so run `scripts/smoke.ps1` first.
 
 1. Change `VERSION` in `lib/vagrant-wsl2/version.rb` and merge that to `main`.
 2. Tag that commit with the same version and push the tag:
