@@ -192,6 +192,17 @@ under the same number. Vagrant has nothing to forward, so:
 - **Starting takes longer with other distros running.** Alone, a distro is up in
   a few seconds. With several starting or stopping at once, WSL was seen to
   hold single commands for 10 seconds or more.
+- **A background process can be gone when the provisioner ends.** If a script
+  ends right after starting something with `&`, WSL can stop it before it has
+  detached. Use `setsid`, and give it a moment, or wait until it answers:
+
+  ```ruby
+  config.vm.provision "shell", inline: <<~SH
+    setsid my-server </dev/null >/tmp/my-server.log 2>&1 &
+    sleep 1
+  SH
+  ```
+
 - **Don't name a machine with one hex digit**, such as `a` or `b`. Vagrant also
   takes a machine name as the start of an ID in its machine index, so `b` can
   mean another machine.
