@@ -20,8 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.3 is the Ruby inside Vagrant 2.4.9.
-        ruby: ["3.3", "3.4"]
+        # 3.3 is the Ruby inside Vagrant 2.4.9. Vagrant's main branch allows 4.0.
+        ruby: ["3.3", "3.4", "4.0"]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,6 +31,6 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
       # Not `bundle install`: the Gemfile also builds Vagrant from source,
       # which these tests don't use.
-      - run: gem install --no-document minitest:5.25.4 rake:13.2.1
+      - run: gem install --no-document minitest:6.1.0 rake:13.2.1
       - run: rake test
       - run: gem build vagrant-wsl2.gemspec
