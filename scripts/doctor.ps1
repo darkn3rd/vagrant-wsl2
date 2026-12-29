@@ -72,11 +72,16 @@ function Missing([string]$Level, [string]$Text, [string]$Hint, [string]$Tool) {
 function Test-Wsl {
     Section 'Windows and WSL'
     $build = [Environment]::OSVersion.Version.Build
-    if ($build -ge 19041) { Ok "Windows build $build, $env:PROCESSOR_ARCHITECTURE" }
+    # Chocolatey's make is 32-bit and starts a 32-bit PowerShell. That one finds
+    # the real System32 as Sysnative, and the real architecture in ...W6432.
+    $wow64 = [Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess
+    $arch = if ($wow64) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
+    if ($build -ge 19041) { Ok "Windows build $build, $arch" }
     else { Fail "Windows build $build is too old for WSL2" 'Update to Windows 11, or Windows 10 build 19041 or later.' }
 
     # The same path as the plugin uses
-    $wsl = Join-Path (Join-Path $env:SystemRoot 'System32') 'wsl.exe'
+    $system32 = if ($wow64) { 'Sysnative' } else { 'System32' }
+    $wsl = Join-Path (Join-Path $env:SystemRoot $system32) 'wsl.exe'
     if (-not (Test-Path -LiteralPath $wsl)) {
         Fail "$wsl was not found" "In PowerShell as administrator, run this, then restart Windows:`nwsl --install --no-distribution"
         return
@@ -85,7 +90,7 @@ function Test-Wsl {
     $exit = $LASTEXITCODE
     $version = Get-Version $output
     if ($exit -eq 0 -and $version) { Ok "WSL $version" }
-    else { Fail 'wsl --version failed: WSL is not installed, or is the old version built into Windows' 'wsl --update' }
+    else { Fail 'wsl --version failed: WSL is not installed, or is the old version built into Windows' "If it isn't installed, run this in PowerShell as administrator, then restart Windows:`nwsl --install --no-distribution`nIf it's the old version: wsl --update`nIf neither works, install the .msi file from https://github.com/microsoft/WSL/releases" }
 
     # On when the Virtual Machine Platform runs, which WSL2 needs
     $system = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue

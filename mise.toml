@@ -8,6 +8,10 @@ gh = "latest" # Releases and `gh attestation verify`
 powershell-core = { version = "7", os = ["windows"] } # scripts/smoke.ps1
 make = { version = "latest", os = ["windows"] } # macOS and Linux have their own
 
+[settings]
+# Running a task doesn't install the tools: `mise run doctor` changes nothing
+task.run_auto_install = false
+
 [tasks.deps]
 description = "Install Vagrant if it's missing"
 run = "command -v vagrant >/dev/null || brew install --cask vagrant"
@@ -15,7 +19,9 @@ run_windows = '''powershell.exe -NoProfile -Command "if (-not (Get-Command vagra
 
 [tasks.doctor]
 description = "Check the tools and setup on this computer"
-run = "make doctor"
+# Not `make doctor`, because Make may be what is missing
+run = "sh scripts/doctor.sh"
+run_windows = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/doctor.ps1"
 raw = true
 # The PATH from before mise adds its tools, to check your own shell. Windows may
 # spell it Path.
