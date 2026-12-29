@@ -280,12 +280,6 @@ rake test
 With GNU Make installed, `make` lists shortcuts for this and the other
 development commands. Make is optional.
 
-To release the version in `lib/vagrant-wsl2/version.rb`, run `make release` on
-macOS or Linux. It checks the version, runs the tests and pushes the tag, and
-GitHub Actions publishes the gem. If GitHub Actions is down,
-`make release-manual` publishes from your computer instead. It needs a
-RubyGems.org login and the GitHub CLI, and the gem has no attestations.
-
 `scripts/smoke.ps1` (PowerShell 7) takes a real machine through its life in a
 separate `VAGRANT_HOME`, and removes it afterwards. `scripts/smoke-multi.ps1`
 does that with two machines, from Debian unless you pass another `-Distro`:
@@ -300,27 +294,43 @@ scripts/smoke.ps1 -Distro Debian
 
 ### Releasing
 
-Pushing a version tag runs
+A version can't be replaced on RubyGems.org, so run `scripts/smoke.ps1` on
+Windows first. Then:
+
+1. Change `VERSION` in `lib/vagrant-wsl2/version.rb` and merge that to `main`.
+2. On macOS or Linux, in an up-to-date `main`:
+
+```shell
+make release
+```
+
+It checks that the version can be released, runs the tests and pushes the tag,
+such as `v0.1.0`. The tag starts
 [release.yml](.github/workflows/release.yml), which tests and builds the gem,
 then publishes that one file to RubyGems.org and as a GitHub release, each with
 a signed attestation. If one of the two is down, the other still goes ahead:
-re-run the failed job later. What is already published is skipped. A version
-can't be replaced on RubyGems.org, so run `scripts/smoke.ps1` first.
+re-run the failed job later. What is already published is skipped.
 
-1. Change `VERSION` in `lib/vagrant-wsl2/version.rb` and merge that to `main`.
-2. Tag that commit with the same version and push the tag:
+If GitHub Actions is down, `make release-manual` publishes from your computer
+instead. It needs a RubyGems.org login and the GitHub CLI, and the gem has no
+attestations.
+
+After each release, [pages.yml](.github/workflows/pages.yml) rebuilds the gem
+repository on GitHub Pages from the gems of all GitHub releases. Run it by hand
+after changing or deleting a release, and after `make release-manual` once
+GitHub Actions is back:
 
 ```shell
-git tag v0.1.0
+gh workflow run pages.yml
 ```
 
-```shell
-git push origin v0.1.0
-```
+#### Setup
 
-The workflow uses
+This was needed once, before the first release.
+
+The release workflow uses
 [trusted publishing](https://guides.rubygems.org/trusted-publishing/), so there
-is no API key to store. It needs this setup once, before the first release:
+is no API key to store:
 
 1. On RubyGems.org, add a pending trusted publisher for the gem `vagrant-wsl2`,
    with the repository `darkn3rd/vagrant-wsl2`, the workflow `release.yml` and
@@ -330,12 +340,4 @@ is no API key to store. It needs this setup once, before the first release:
    the account ID that the Pending Trusted Publishers page shows. It can be
    removed after the first release.
 
-After each release, [pages.yml](.github/workflows/pages.yml) rebuilds the gem
-repository on GitHub Pages from the gems of all GitHub releases. Run it by hand
-after changing or deleting a release:
-
-```shell
-gh workflow run pages.yml
-```
-
-It needs GitHub Actions as the source under Settings > Pages, set once.
+GitHub Pages needs GitHub Actions as the source under Settings > Pages.
