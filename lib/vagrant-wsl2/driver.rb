@@ -232,6 +232,8 @@ module VagrantPlugins
       private
 
       def name!
+        raise Vagrant::Errors::VMNotCreatedError unless @id
+
         name || raise(Errors::WslFailed, command: "wsl.exe", output: "distro #{@id} is not registered")
       end
 

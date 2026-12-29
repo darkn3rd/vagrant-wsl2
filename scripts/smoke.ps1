@@ -84,6 +84,8 @@ end
     Set-Content -NoNewline -LiteralPath 'files/one.txt' -Value 'one'
     Set-Content -NoNewline -LiteralPath "files/sub/two é.txt" -Value 'two'
 
+    & vagrant ssh -c 'true' 2>&1 | Out-Null
+    Assert 'ssh -c fails before the machine is created' ($LASTEXITCODE -ne 0) $LASTEXITCODE
     Vagrant-Ok up
     Assert 'status is running' (($v = Get-MachineState) -eq 'running') $v
     Set-Content -NoNewline -LiteralPath up.txt -Value 'uploaded'
@@ -129,6 +131,8 @@ end
     $v = (& wsl.exe -d $name -u root --exec sh -c 'cat /vagrant/files/one.txt; echo; cat /tmp/user-ran; echo; grep -c ran /root/always') -join ' '
     Assert 'up --provision on a running machine mounts folders and provisions' ($v -eq 'one vagrant|a b|c| 3') $v
     Vagrant-Ok halt
+    & vagrant ssh -c 'true' 2>&1 | Out-Null
+    Assert 'ssh -c fails on a stopped machine' ($LASTEXITCODE -ne 0) $LASTEXITCODE
     Assert 'status is stopped' (($v = Get-MachineState) -eq 'stopped') $v
     Vagrant-Ok up
     Assert 'synced folder is back after halt and up' (($v = & vagrant ssh -c 'cat /vagrant/files/one.txt') -eq 'one') $v

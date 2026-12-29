@@ -14,6 +14,7 @@ module VagrantPlugins
       autoload :Halt,            action_root.join("halt")
       autoload :Import,          action_root.join("import")
       autoload :IsUp,            action_root.join("is_up")
+      autoload :RequireRunning,  action_root.join("require_running")
       autoload :Shell,           action_root.join("shell")
       autoload :ShellRun,        action_root.join("shell_run")
       autoload :Start,           action_root.join("start")
@@ -105,11 +106,19 @@ module VagrantPlugins
       end
 
       def self.action_ssh
-        running_only { |b| b.use Shell }
+        session { |b| b.use Shell }
       end
 
       def self.action_ssh_run
-        running_only { |b| b.use ShellRun }
+        session { |b| b.use ShellRun }
+      end
+
+      def self.session
+        builder.tap do |b|
+          b.use ConfigValidate
+          b.use RequireRunning
+          yield b
+        end
       end
 
       def self.created_only

@@ -25,6 +25,9 @@ unless defined?(Vagrant::Errors::VagrantError)
           super("#{self.class.error_key}: #{extra_data.map { |k, v| "#{k}=#{v}" }.join(" ")}")
         end
       end
+
+      class VMNotCreatedError < VagrantError; end
+      class VMNotRunningError < VagrantError; end
     end
   end
 end
