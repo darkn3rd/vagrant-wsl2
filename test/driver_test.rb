@@ -50,6 +50,13 @@ class DriverTest < Minitest::Test
     assert_empty wsl.calls
   end
 
+  def test_a_machine_without_an_id_is_not_created
+    wsl = FakeWsl.new
+    none = Wsl2::Driver.new(nil, wsl: wsl, registry: FakeRegistry.new([]), retry_delay: 0)
+    assert_raises(Vagrant::Errors::VMNotCreatedError) { none.execute("true") }
+    assert_empty wsl.calls
+  end
+
   def test_booted_does_not_start_a_stopped_distro
     wsl = FakeWsl.new { Result.new(nil, "", "") }
     refute driver(wsl).booted?
