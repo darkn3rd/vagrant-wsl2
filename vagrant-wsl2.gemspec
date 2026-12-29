@@ -13,6 +13,13 @@ Gem::Specification.new do |spec|
   spec.homepage      = "https://github.com/darkn3rd/vagrant-wsl2"
   spec.required_ruby_version = ">= 3.0"
 
+  spec.metadata = {
+    "source_code_uri"       => spec.homepage,
+    "bug_tracker_uri"       => "#{spec.homepage}/issues",
+    "changelog_uri"         => "#{spec.homepage}/releases",
+    "rubygems_mfa_required" => "true"
+  }
+
   spec.files = Dir["lib/**/*", "locales/**/*", "README.md", "LICENSE"]
   spec.require_paths = ["lib"]
 end
