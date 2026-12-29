@@ -78,7 +78,7 @@ Vagrant.configure("2") do |config|
   config.vm.define "web" do |web|
     web.vm.hostname = "smoke-web"
     web.vm.synced_folder "web-files", "/srv/files"
-    web.vm.provision "shell", inline: "setsid perl /vagrant/listen.pl </dev/null >/tmp/listen.log 2>&1 &"
+    web.vm.provision "shell", inline: "setsid perl /vagrant/listen.pl </dev/null >/tmp/listen.log 2>&1 & perl /vagrant/ask.pl"
   end
 
   config.vm.define "db" do |db|
@@ -86,7 +86,7 @@ Vagrant.configure("2") do |config|
     db.vm.synced_folder "db-files", "/srv/files"
   end
 end
-'@ -replace 'DISTRO', $Distro | Set-Content Vagrantfile
+'@ -creplace 'DISTRO', $Distro | Set-Content Vagrantfile
     Set-Content -NoNewline 'web-files/name.txt' -Value 'web'
     Set-Content -NoNewline 'db-files/name.txt' -Value 'db'
     Set-Content -NoNewline listen.pl -Value @'
