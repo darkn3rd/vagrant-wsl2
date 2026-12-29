@@ -1,0 +1,64 @@
+# Tools for working on the plugin: run `mise install`, then `mise run deps`.
+# mise has no Vagrant tool, so deps uses Homebrew or Chocolatey. Using the plugin
+# also needs WSL, which comes with Windows. The other tasks run the Makefile.
+
+[tools]
+ruby = "3.3" # The Ruby inside Vagrant 2.4.9. It comes with minitest and rake.
+gh = "latest" # Releases and `gh attestation verify`
+powershell-core = { version = "7", os = ["windows"] } # scripts/smoke.ps1
+make = { version = "latest", os = ["windows"] } # macOS and Linux have their own
+
+[tasks.deps]
+description = "Install Vagrant if it's missing"
+run = "command -v vagrant >/dev/null || brew install --cask vagrant"
+run_windows = '''powershell.exe -NoProfile -Command "if (-not (Get-Command vagrant.exe -ErrorAction SilentlyContinue)) { if (-not (Get-Command choco.exe -ErrorAction SilentlyContinue)) { Write-Error 'Chocolatey is required to install Vagrant.'; exit 1 }; choco.exe install vagrant -y; exit $LASTEXITCODE }"'''
+
+[tasks.test]
+description = "Run the unit tests"
+run = "make test"
+
+[tasks.build]
+description = "Build the gem into pkg/"
+run = "make build"
+
+[tasks.install]
+description = "Build the gem and install it into Vagrant"
+run = "make install"
+
+[tasks.uninstall]
+description = "Remove the plugin from Vagrant"
+run = "make uninstall"
+
+[tasks.smoke]
+description = "Test a real machine, Windows only. Takes DISTRO=name, IMAGE=file or BOX=file"
+run = "make smoke"
+
+[tasks.clean]
+description = "Delete pkg/"
+run = "make clean"
+
+[tasks.check-release]
+description = "Check that the current version can be released"
+run = "make check-release"
+
+[tasks.publish]
+description = "Push the gem to RubyGems (asks for an MFA code)"
+run = "make publish"
+raw = true
+
+[tasks.tag]
+description = "Create and push the version's git tag"
+run = "make tag"
+
+[tasks.github-release]
+description = "Create the version's GitHub release with the gem attached"
+run = "make github-release"
+
+[tasks.release]
+description = "check-release, test and tag: GitHub Actions publishes the tag"
+run = "make release"
+
+[tasks.release-manual]
+description = "Release without GitHub Actions: check-release, test, publish, tag and github-release"
+run = "make release-manual"
+raw = true
