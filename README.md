@@ -285,7 +285,8 @@ is no API key to store. It needs this setup once, before the first release:
 
 1. On RubyGems.org, add a pending trusted publisher for the gem `vagrant-wsl2`,
    with the repository `darkn3rd/vagrant-wsl2`, the workflow `release.yml` and
-   the environment `release`.
+   the environment `release`. It expires after 12 hours, so add it on the day of
+   the release. The first release makes it permanent.
 2. In the GitHub repository, add an Actions variable `RUBYGEMS_OWNER_ID` with
    the account ID that the Pending Trusted Publishers page shows. It can be
    removed after the first release.
