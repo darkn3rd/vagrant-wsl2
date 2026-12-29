@@ -187,6 +187,9 @@ runs them on Windows for every pull request:
 rake test
 ```
 
+With GNU Make installed, `make` lists shortcuts for this and the other
+development commands. Make is optional.
+
 `scripts/smoke.ps1` (PowerShell 7) takes a real machine through its life in a
 separate `VAGRANT_HOME`, and removes it afterwards:
 
