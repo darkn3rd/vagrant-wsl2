@@ -18,7 +18,7 @@ SMOKE_SOURCE = $(if $(BOX),-Box "$(BOX)",$(if $(IMAGE),-Image "$(IMAGE)",-Distro
 
 .DEFAULT_GOAL := help
 .PHONY: help test build install uninstall smoke clean \
-	check-release publish tag github-release release
+	check-release publish tag github-release release release-manual
 
 help:
 	@echo make test       - run the unit tests
@@ -31,7 +31,8 @@ help:
 	@echo make publish        - push $(GEM) to RubyGems
 	@echo make tag            - create and push the $(TAG) tag
 	@echo make github-release - create the $(TAG) GitHub release with the gem
-	@echo make release        - check-release, test, publish, tag, github-release
+	@echo make release        - check-release, test, tag: GitHub Actions publishes the tag
+	@echo make release-manual - the same without GitHub Actions: publish, tag, github-release
 
 test:
 	rake test
@@ -68,9 +69,18 @@ tag:
 	git push origin $(TAG)
 
 github-release: $(GEM)
-	gh release create $(TAG) $(GEM) --title $(TAG) --generate-notes --verify-tag
+	gh release view $(TAG) >/dev/null 2>&1 || \
+		gh release create $(TAG) $(GEM) --title $(TAG) --generate-notes --verify-tag
 
+# The usual way: the tag starts .github/workflows/release.yml, which publishes
+# to RubyGems and GitHub Releases
 release: check-release test
+	$(MAKE) tag
+
+# The backup, for when GitHub Actions is down. If the workflow runs for the tag
+# after all, it skips what is already published. If RubyGems is down, run
+# `make tag github-release` now and `make publish` later.
+release-manual: check-release test
 	$(MAKE) publish
 	$(MAKE) tag
 	$(MAKE) github-release

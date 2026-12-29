@@ -35,7 +35,12 @@ git rev-parse --abbrev-ref '@{upstream}' >/dev/null 2>&1 ||
 
 code=$(curl -s -o /dev/null -w '%{http_code}' \
   "https://rubygems.org/api/v2/rubygems/$NAME/versions/$VERSION.json")
-[[ $code == 404 ]] || die "$NAME $VERSION is already on RubyGems (HTTP $code); bump the version"
+case $code in
+  404) ;;
+  200) die "$NAME $VERSION is already on RubyGems; bump the version" ;;
+  # RubyGems being down must not block a GitHub release
+  *) printf 'warning: could not check RubyGems (HTTP %s)\n' "$code" >&2 ;;
+esac
 
 branch=$(git branch --show-current)
 [[ $branch == main ]] || printf 'warning: releasing from %s, not main\n' "$branch" >&2
