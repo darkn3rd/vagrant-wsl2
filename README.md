@@ -226,6 +226,15 @@ runs them on Windows for every pull request:
 rake test
 ```
 
+With GNU Make installed, `make` lists shortcuts for this and the other
+development commands. Make is optional.
+
+To release the version in `lib/vagrant-wsl2/version.rb`, run `make release` on
+macOS or Linux. It checks the version, runs the tests and pushes the tag, and
+GitHub Actions publishes the gem. If GitHub Actions is down,
+`make release-manual` publishes from your computer instead. It needs a
+RubyGems.org login and the GitHub CLI, and the gem has no attestations.
+
 `scripts/smoke.ps1` (PowerShell 7) takes a real machine through its life in a
 separate `VAGRANT_HOME`, and removes it afterwards. `scripts/smoke-multi.ps1`
 does that with two machines, from Debian unless you pass another `-Distro`:
