@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+#
+# build-gem-repo - build a static gem repository from the GitHub releases
+#
+#   scripts/build-gem-repo DIR
+#
+# Downloads the gem of every published release into DIR/gems and adds the index
+# that Vagrant and RubyGems read. DIR must be new or empty. Any web server can
+# serve it; .github/workflows/pages.yml puts it on GitHub Pages.
+#
+# Needs the GitHub CLI and the rubygems-generate_index gem. If a download fails,
+# so does the script: a version must not disappear from the site.
+
+set -euo pipefail
+
+die() { printf '%s\n' "$1" >&2; exit 1; }
+
+(($# == 1)) || die "usage: scripts/build-gem-repo DIR"
+readonly DIR=$1 URL=https://darkn3rd.github.io/vagrant-wsl2/
+
+[[ ! -e $DIR || (-d $DIR && -z $(ls -A "$DIR")) ]] || die "$DIR is not empty"
+gem help generate_index >/dev/null 2>&1 ||
+  die "generate_index is missing: gem install rubygems-generate_index"
+
+# shellcheck disable=SC2016 # $tag belongs to jq
+assets=$(gh api --paginate 'repos/{owner}/{repo}/releases' --jq '.[] | select(.draft | not)
+  | .tag_name as $tag | .assets[] | select(.name | endswith(".gem")) | "\($tag) \(.name)"')
+[[ -n $assets ]] || die "no release has a gem"
+
+mkdir -p "$DIR/gems"
+while read -r tag name; do
+  echo "$tag: $name"
+  gh release download "$tag" --pattern "$name" --dir "$DIR/gems" </dev/null
+done <<<"$assets"
+
+gem generate_index --directory "$DIR"
+
+{
+  cat <<HTML
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>vagrant-wsl2 gem repository</title>
+<h1>vagrant-wsl2 gem repository</h1>
+<p>Installs <a href="https://github.com/darkn3rd/vagrant-wsl2">vagrant-wsl2</a> without RubyGems.org:</p>
+<pre>vagrant plugin install vagrant-wsl2 --plugin-clean-sources --plugin-source $URL</pre>
+<ul>
+HTML
+  while read -r _ name; do
+    printf '<li><a href="gems/%s">%s</a></li>\n' "$name" "$name"
+  done <<<"$assets"
+  echo '</ul>'
+} >"$DIR/index.html"

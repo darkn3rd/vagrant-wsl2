@@ -33,15 +33,23 @@ on Arm. Add a row when you test another computer.
 vagrant plugin install vagrant-wsl2
 ```
 
-Each [GitHub release](https://github.com/darkn3rd/vagrant-wsl2/releases) has the
-gem too, for when RubyGems.org is down or if you prefer it. Download it, then:
+Or, without RubyGems.org, from this project's own gem repository on GitHub
+Pages:
+
+```powershell
+vagrant plugin install vagrant-wsl2 --plugin-clean-sources --plugin-source https://darkn3rd.github.io/vagrant-wsl2/
+```
+
+If you have other plugins, Vagrant contacts their sources too, so this fails
+while RubyGems.org is down. A downloaded gem still works then. Each
+[GitHub release](https://github.com/darkn3rd/vagrant-wsl2/releases) has one:
 
 ```powershell
 vagrant plugin install ./vagrant-wsl2-0.1.0.gem --plugin-clean-sources
 ```
 
 `--plugin-clean-sources` keeps Vagrant from contacting RubyGems.org, which it
-otherwise does even for a downloaded gem. With the
+otherwise does in both cases. With the
 [GitHub CLI](https://cli.github.com/), you can check that a gem from a GitHub
 release was built by this repository's release workflow:
 
@@ -321,3 +329,13 @@ is no API key to store. It needs this setup once, before the first release:
 2. In the GitHub repository, add an Actions variable `RUBYGEMS_OWNER_ID` with
    the account ID that the Pending Trusted Publishers page shows. It can be
    removed after the first release.
+
+After each release, [pages.yml](.github/workflows/pages.yml) rebuilds the gem
+repository on GitHub Pages from the gems of all GitHub releases. Run it by hand
+after changing or deleting a release:
+
+```shell
+gh workflow run pages.yml
+```
+
+It needs GitHub Actions as the source under Settings > Pages, set once.
