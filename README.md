@@ -104,6 +104,33 @@ can use a box with VirtualBox and a catalog distro with WSL2.
 There are no options for CPUs or memory: WSL has one setting for all distros
 together, in `%UserProfile%\.wslconfig`.
 
+## Multiple machines
+
+One Vagrantfile can define several machines. Each is a WSL distro with a disk
+of its own, and `vagrant up web` or `vagrant ssh db` act on one of them:
+
+```ruby
+Vagrant.configure("2") do |config|
+  config.vm.provider(:wsl2) { |wsl| wsl.distro = "Debian" }
+
+  config.vm.define "web" do |web|
+    web.vm.hostname = "web"
+    web.vm.synced_folder "site", "/srv/site"
+  end
+
+  config.vm.define "db" do |db|
+    db.vm.hostname = "db"
+  end
+end
+```
+
+- They share one network, so they reach each other on `localhost`, not by
+  hostname or IP address, and each service needs a port of its own. See
+  [Networking](#networking).
+- Set `name` and `install_dir` per machine, if at all. Two machines can't share
+  them.
+- `vagrant up` starts them one after the other.
+
 ## How it works
 
 | Job | How |
@@ -166,6 +193,17 @@ under the same number. Vagrant has nothing to forward, so:
 - **Starting takes longer with other distros running.** Alone, a distro is up in
   a few seconds. With several starting or stopping at once, WSL was seen to
   hold single commands for 10 seconds or more.
+- **A background process can be gone when the provisioner ends.** If a script
+  ends right after starting something with `&`, WSL can stop it before it has
+  detached. Use `setsid`, and give it a moment, or wait until it answers:
+
+  ```ruby
+  config.vm.provision "shell", inline: <<~SH
+    setsid my-server </dev/null >/tmp/my-server.log 2>&1 &
+    sleep 1
+  SH
+  ```
+
 - **Don't name a machine with one hex digit**, such as `a` or `b`. Vagrant also
   takes a machine name as the start of an ID in its machine index, so `b` can
   mean another machine.
@@ -189,7 +227,8 @@ rake test
 ```
 
 `scripts/smoke.ps1` (PowerShell 7) takes a real machine through its life in a
-separate `VAGRANT_HOME`, and removes it afterwards:
+separate `VAGRANT_HOME`, and removes it afterwards. `scripts/smoke-multi.ps1`
+does that with two machines, from Debian unless you pass another `-Distro`:
 
 ```powershell
 scripts/smoke.ps1 -Box path\to\gentoo-wsl2-amd64.box
