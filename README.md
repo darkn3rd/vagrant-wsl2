@@ -219,6 +219,20 @@ under the same number. Vagrant has nothing to forward, so:
 
 ## Development
 
+With [mise](https://mise.jdx.dev/), this installs the tools for working on the
+plugin. The second command adds Vagrant if it's missing, with Chocolatey on
+Windows or Homebrew on macOS:
+
+```shell
+mise install
+```
+
+```shell
+mise run deps
+```
+
+`mise tasks` lists the other tasks, one for each Makefile target.
+
 The unit tests run on plain Ruby with minitest, without Vagrant or WSL. GitHub
 runs them on Windows for every pull request:
 
