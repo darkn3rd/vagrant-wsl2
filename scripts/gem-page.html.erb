@@ -1,0 +1,136 @@
+<%-
+# The front page of the gem repository. scripts/build-gem-repo renders it with
+# dir (the site's directory) and url (its address); the rest comes from the gems.
+require "digest"
+require "rubygems/package"
+
+include ERB::Util
+
+gems = Dir["#{dir}/gems/*.gem"].map { |f| [f, Gem::Package.new(f).spec] }
+                               .sort_by { |_, spec| spec.version }.reverse
+file, spec = gems.find { |_, s| !s.version.prerelease? } || gems.first
+day = ->(f) { File.mtime(f).utc.strftime("%B %d, %Y") } # build-gem-repo sets it
+links = {
+  "Homepage" => spec.homepage,
+  "Changelog" => spec.metadata["changelog_uri"],
+  "Bug tracker" => spec.metadata["bug_tracker_uri"],
+  "RubyGems.org" => "https://rubygems.org/gems/#{spec.name}"
+}.compact
+commands = {
+  "From this site" => "vagrant plugin install #{spec.name} --plugin-clean-sources --plugin-source #{url}",
+  "RubyGems.org" => "vagrant plugin install #{spec.name}"
+}
+-%>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="description" content="<%= h spec.summary %>">
+<title><%= h spec.name %> gem repository</title>
+<link rel="icon" type="image/png" href="vagrant_wsl2_square.png">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: #f4f6f8; --card: #fff; --line: #d3dae1; --text: #16191e; --dim: #56616d;
+  --accent: #0850c5; --badge: #dce8fd; --badge-text: #0a3f98;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #16191e; --card: #000; --line: #333a45; --text: #fbfbfb; --dim: #b4bec8;
+    --accent: #6ea5ff; --badge: #173a70; --badge-text: #fff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+a { color: var(--accent); }
+h1 { margin: 0; font-size: 32px; line-height: 1.2; }
+h2 { margin: 32px 0 12px; font-size: 22px; }
+h3 { margin: 24px 0 4px; color: var(--dim); font-size: 14px; text-transform: uppercase; }
+p { margin: 0; }
+code { font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+header { background: var(--card); border-bottom: 1px solid var(--line); }
+header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 40px; padding-block: 28px; }
+header img { width: 260px; height: auto; }
+header p { color: var(--dim); }
+.badge { padding: 2px 10px; border-radius: 4px; background: var(--badge); color: var(--badge-text); }
+.release { margin: 8px 0 10px; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 0 48px; padding-block: 0 48px; }
+.copy { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.copy code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
+button { padding: 4px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--page); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.label { margin-bottom: 4px; color: var(--dim); font-size: 14px; }
+ul { margin: 0; padding: 0; list-style: none; }
+.versions { border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.versions li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 12px 16px; }
+.versions li + li { border-top: 1px solid var(--line); }
+.versions a { margin-left: auto; }
+.versions span { color: var(--dim); }
+footer { padding: 20px 0; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
+@media (max-width: 760px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+  <img src="vagrant_wsl2_wide.png" alt="" width="1300" height="862">
+  <div>
+    <h1><%= h spec.name %></h1>
+    <p class="release"><code class="badge"><%= h spec.version %></code> <%= day.(file) %></p>
+    <p><%= h spec.summary %></p>
+  </div>
+</div>
+</header>
+<div class="wrap columns">
+<main>
+  <h2>Install</h2>
+<%- commands.each do |label, command| -%>
+  <p class="label"><%= h label %></p>
+  <div class="copy"><code><%= h command %></code><button type="button">Copy</button></div>
+<%- end -%>
+  <h2>About</h2>
+  <p><%= h spec.description %></p>
+  <h2>Versions</h2>
+  <ul class="versions">
+<%- gems.each do |f, s| -%>
+    <li><code class="badge"><%= h s.version %></code> <span><%= day.(f) %></span> <span><%= (File.size(f) / 1024.0).round(1) %> KB</span> <a href="gems/<%= u File.basename(f) %>">Download</a></li>
+<%- end -%>
+  </ul>
+  <h2>SHA-256 checksum</h2>
+  <p class="label"><%= h File.basename(file) %></p>
+  <div class="copy"><code><%= Digest::SHA256.file(file).hexdigest %></code><button type="button">Copy</button></div>
+</main>
+<aside>
+  <h3>Links</h3>
+  <ul>
+<%- links.each do |label, link| -%>
+    <li><a href="<%= h link %>"><%= h label %></a></li>
+<%- end -%>
+  </ul>
+  <h3>Author</h3>
+  <p><%= h spec.authors.join(", ") %></p>
+  <h3>License</h3>
+  <p><%= h spec.licenses.join(", ") %></p>
+  <h3>Required Ruby</h3>
+  <p><code><%= h spec.required_ruby_version %></code></p>
+</aside>
+</div>
+<footer><div class="wrap">This is the project's own gem repository, for installing without RubyGems.org.</div></footer>
+<script>
+document.querySelectorAll(".copy button").forEach((button) => {
+  button.addEventListener("click", async () => {
+    const code = button.previousElementSibling;
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = "Copied";
+    } catch {
+      getSelection().selectAllChildren(code);
+      button.textContent = "Selected";
+    }
+    setTimeout(() => { button.textContent = "Copy"; }, 2000);
+  });
+});
+</script>
+</body>
+</html>
