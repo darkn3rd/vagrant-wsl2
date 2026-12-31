@@ -1,5 +1,7 @@
 # vagrant-wsl2
 
+<img src="images/vagrant_wsl2.png" alt="vagrant-wsl2 logo" width="360">
+
 A [Vagrant](https://www.vagrantup.com/) provider that runs machines as WSL2
 distros on Windows. WSL2 is part of every edition of Windows, Home included,
 so it needs neither Hyper-V Manager nor VirtualBox.
