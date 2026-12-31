@@ -1,9 +1,6 @@
 # vagrant-wsl2
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/vagrant_wsl2_dark.png">
-  <img src="images/vagrant_wsl2.png" alt="vagrant-wsl2 logo" width="360">
-</picture>
+<img src="images/vagrant_wsl2_wide.png" alt="vagrant-wsl2 logo" width="360">
 
 A [Vagrant](https://www.vagrantup.com/) provider that runs machines as WSL2
 distros on Windows. WSL2 is part of every edition of Windows, Home included,
