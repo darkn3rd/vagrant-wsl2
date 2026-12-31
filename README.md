@@ -344,3 +344,9 @@ is no API key to store:
    removed after the first release.
 
 GitHub Pages needs GitHub Actions as the source under Settings > Pages.
+
+## Trademarks
+
+Vagrant and the Vagrant logo are trademarks of HashiCorp. Microsoft, Windows and
+the Windows Subsystem for Linux logo are trademarks of the Microsoft group of
+companies. This project is not affiliated with or endorsed by either company.
