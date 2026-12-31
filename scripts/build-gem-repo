@@ -22,37 +22,21 @@ readonly DIR=$1 URL=https://darkn3rd.github.io/vagrant-wsl2/
 gem help generate_index >/dev/null 2>&1 ||
   die "generate_index is missing: gem install rubygems-generate_index"
 
-# shellcheck disable=SC2016 # $tag belongs to jq
+# shellcheck disable=SC2016 # $release belongs to jq
 assets=$(gh api --paginate 'repos/{owner}/{repo}/releases' --jq '.[] | select(.draft | not)
-  | .tag_name as $tag | .assets[] | select(.name | endswith(".gem")) | "\($tag) \(.name)"')
+  | "\(.tag_name) \(.published_at)" as $release | .assets[] | select(.name | endswith(".gem"))
+  | "\($release) \(.name)"')
 [[ -n $assets ]] || die "no release has a gem"
 
 mkdir -p "$DIR/gems"
-while read -r tag name; do
+while read -r tag published name; do
   echo "$tag: $name"
   gh release download "$tag" --pattern "$name" --dir "$DIR/gems" </dev/null
+  touch -d "$published" "$DIR/gems/$name" # the page shows it as the release date
 done <<<"$assets"
 
 gem generate_index --directory "$DIR"
 
-cp "$(dirname "${BASH_SOURCE[0]}")"/../images/vagrant_wsl2_{wide,square}.png "$DIR"
-
-{
-  cat <<HTML
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<title>vagrant-wsl2 gem repository</title>
-<link rel="icon" type="image/png" href="vagrant_wsl2_square.png">
-<img src="vagrant_wsl2_wide.png" alt="vagrant-wsl2 logo" width="360">
-<h1>vagrant-wsl2 gem repository</h1>
-<p>Installs <a href="https://github.com/darkn3rd/vagrant-wsl2">vagrant-wsl2</a> without RubyGems.org:</p>
-<pre>vagrant plugin install vagrant-wsl2 --plugin-clean-sources --plugin-source $URL</pre>
-<ul>
-HTML
-  while read -r _ name; do
-    printf '<li><a href="gems/%s">%s</a></li>\n' "$name" "$name"
-  done <<<"$assets"
-  echo '</ul>'
-} >"$DIR/index.html"
+here=$(dirname "${BASH_SOURCE[0]}")
+cp "$here"/../images/vagrant_wsl2_{wide,square}.png "$DIR"
+erb -T - dir="$DIR" url="$URL" "$here/gem-page.html.erb" >"$DIR/index.html"
