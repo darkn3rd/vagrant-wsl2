@@ -35,6 +35,8 @@ done <<<"$assets"
 
 gem generate_index --directory "$DIR"
 
+cp "$(dirname "${BASH_SOURCE[0]}")"/../images/vagrant_wsl2_{wide,square}.png "$DIR"
+
 {
   cat <<HTML
 <!doctype html>
@@ -42,6 +44,8 @@ gem generate_index --directory "$DIR"
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>vagrant-wsl2 gem repository</title>
+<link rel="icon" type="image/png" href="vagrant_wsl2_square.png">
+<img src="vagrant_wsl2_wide.png" alt="vagrant-wsl2 logo" width="360">
 <h1>vagrant-wsl2 gem repository</h1>
 <p>Installs <a href="https://github.com/darkn3rd/vagrant-wsl2">vagrant-wsl2</a> without RubyGems.org:</p>
 <pre>vagrant plugin install vagrant-wsl2 --plugin-clean-sources --plugin-source $URL</pre>
