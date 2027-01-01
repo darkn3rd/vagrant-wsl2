@@ -353,6 +353,14 @@ scripts/smoke.ps1 -Box path\to\gentoo-wsl2-amd64.box
 scripts/smoke.ps1 -Distro Debian
 ```
 
+With Make, `make smoke`, `make smoke-multi`, `make smoke-ports` and
+`make smoke-private` run them, and `make smoke-all` runs all four. Each takes
+`DISTRO=name` or `IMAGE=file`, and `make smoke` also takes `BOX=file`:
+
+```powershell
+make smoke-all DISTRO=Ubuntu
+```
+
 ### Releasing
 
 A version can't be replaced on RubyGems.org, so run `scripts/smoke.ps1` on
