@@ -72,7 +72,7 @@ try {
 Vagrant.configure("2") do |config|
   $(if ($Source -eq 'box') { 'config.vm.box = "smoke/box"' })
   config.vm.hostname = "smoke"
-  config.vm.network "forwarded_port", guest: 80, host: 8080
+  config.vm.network "forwarded_port", guest: 80, host: 18085
   config.vm.provider(:wsl2) { |wsl| wsl.name = "$name"; $from }
   config.vm.provision "file", source: "files/.", destination: "/tmp/up"
   config.vm.provision "shell", inline: "echo ran >> /root/always", run: "always"

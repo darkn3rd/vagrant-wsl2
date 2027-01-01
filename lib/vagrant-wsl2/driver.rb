@@ -4,6 +4,7 @@ require "log4r"
 require "shellwords"
 
 require_relative "errors"
+require_relative "network"
 require_relative "registry"
 require_relative "wsl"
 require_relative "wsl_conf"
@@ -101,14 +102,16 @@ module VagrantPlugins
       end
 
       # Runs a shell command in the guest. Starts the distro if it's stopped.
-      def execute(command, user: "root", shell: "sh", &block)
+      # In the distro's own network if it has one, unless shared is true.
+      def execute(command, user: "root", shell: "sh", shared: false, &block)
         command = command.encode(Encoding::UTF_8).b
+        run = ["sh", "-c", RUN, "sh", command.bytesize.to_s, shell]
+        session = shared ? ["-u", user, "--exec", *run] : session_args(user, run)
         result = nil
         (NOT_FOUND_RETRIES + 1).times do |attempt|
           sleep @retry_delay if attempt.positive?
           # name! raises if the distro really is gone.
-          result = @wsl.run("-d", name!, "-u", user, "--exec", "sh", "-c", RUN,
-                            "sh", command.bytesize.to_s, shell, stdin: command, &block)
+          result = @wsl.run("-d", name!, *session, stdin: command, &block)
           return result if result.status
           break unless result.output.include?(NOT_FOUND)
 
@@ -118,8 +121,8 @@ module VagrantPlugins
         raise Errors::WslFailed, command: "wsl.exe -d #{name} -u #{user}", output: result.output
       end
 
-      def execute!(command)
-        result = execute(command)
+      def execute!(command, **options)
+        result = execute(command, **options)
         return result if result.success?
 
         raise Errors::GuestSetupFailed, output: result.output
@@ -133,13 +136,14 @@ module VagrantPlugins
 
       # wsl.exe arguments for an interactive shell.
       def shell_args(user)
-        ["-d", name!, "-u", user, "--cd", "~"]
+        return ["-d", name!, "-u", user, "--cd", "~"] unless private?
+
+        ["-d", name!, *session_args(user, ["sh", "-c", Network::LOGIN])]
       end
 
       # wsl.exe arguments that run a command on the caller's terminal.
       def command_args(command, user:, shell:)
-        ["-d", name!, "-u", user, "--exec", "sh", "-c", RUN_ATTACHED,
-         "sh", [command].pack("m0"), shell]
+        ["-d", name!, *session_args(user, ["sh", "-c", RUN_ATTACHED, "sh", [command].pack("m0"), shell])]
       end
 
       # Changes settings in the guest's /etc/wsl.conf, which WSL reads when
@@ -151,6 +155,37 @@ module VagrantPlugins
 
         execute!("printf %s #{quote(wanted)} > /etc/wsl.conf")
         halt
+      end
+
+      # Whether the running distro has a network of its own.
+      def private?
+        @private = execute(Network::CHECK, shared: true).success? if @private.nil?
+        @private
+      end
+
+      # Gives the distro its own network or puts it back in the shared one,
+      # which takes effect when it starts, so a change stops the distro.
+      # Returns the reason when it can't have its own.
+      def configure_network(private:)
+        if private
+          result = execute(Network::PRIVATE, shared: true)
+          blocked = result.stderr.strip if result.status == Network::UNSUPPORTED
+          raise Errors::GuestSetupFailed, output: result.output unless blocked || result.success?
+        end
+        result = execute!(Network::SHARED, shared: true) if !private || blocked
+        halt if result.stdout.include?("changed")
+        return blocked if blocked || !private || private?
+
+        "setting it up failed, see #{Network::LOG} in the guest"
+      end
+
+      # The ids of the ports that are forwarded.
+      def forwarded
+        execute(Network::FORWARDED, shared: true).stdout.scan(/^#{Network::UNIT}(\d+)\.socket/).flatten.map(&:to_i)
+      end
+
+      def forward(id, host, target)
+        execute!(Network.forward(id, host, target), shared: true)
       end
 
       # Creates user with passwordless sudo, unless the image has it already.
@@ -215,6 +250,7 @@ module VagrantPlugins
       # systemd stops its services before the distro goes away.
       def halt
         @wsl.run!("--terminate", name!)
+        @private = nil
       end
 
       def destroy
@@ -230,6 +266,13 @@ module VagrantPlugins
       end
 
       private
+
+      # wsl.exe arguments that run a command as user.
+      def session_args(user, command)
+        return ["-u", user, "--exec", *command] unless private?
+
+        ["-u", "root", "--exec", "sh", "-c", Network::ENTER, "sh", user, *command]
+      end
 
       def name!
         raise Vagrant::Errors::VMNotCreatedError unless @id

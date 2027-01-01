@@ -62,3 +62,15 @@ end
   # The driver does `require "log4r"`; the stand-in above satisfies it.
   $LOADED_FEATURES << "log4r.rb"
 
+
+begin
+  require "vagrant/util/is_port_open"
+rescue LoadError
+  $LOADED_FEATURES << "vagrant/util/is_port_open.rb"
+end
+
+unless defined?(I18n)
+  module I18n
+    def self.t(key, **values) = "#{key} #{values}"
+  end
+end

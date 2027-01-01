@@ -11,6 +11,7 @@ module VagrantPlugins
       action_root = Pathname.new(File.expand_path("action", __dir__))
       autoload :Destroy,         action_root.join("destroy")
       autoload :EnsureUser,      action_root.join("ensure_user")
+      autoload :ForwardPorts,    action_root.join("forward_ports")
       autoload :Halt,            action_root.join("halt")
       autoload :Import,          action_root.join("import")
       autoload :IsUp,            action_root.join("is_up")
@@ -53,6 +54,7 @@ module VagrantPlugins
               b2.use Provision
               b2.use SyncedFolders
               b2.use EnsureUser
+              b2.use ForwardPorts
               b2.use WaitForCommunicator, [:running]
               next
             end
@@ -62,6 +64,7 @@ module VagrantPlugins
             b2.use SyncedFolders
             b2.use WarnNetworks
             b2.use EnsureUser
+            b2.use ForwardPorts
             b2.use Start
             b2.use WaitForCommunicator, [:running]
           end

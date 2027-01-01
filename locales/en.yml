@@ -21,10 +21,22 @@ en:
 
       %{message}
     network_ignored: |-
-      WSL2 distros all share one network, so `%{type}` has no effect.
-    port_not_remapped: |-
-      Port %{guest} was not forwarded to %{host}. WSL offers a port in the guest
-      on the Windows localhost under the same number: use localhost:%{guest}.
+      The wsl2 provider does not support `%{type}`, so it has no effect.
+    udp_ignored: |-
+      UDP port %{guest} was not forwarded: WSL only offers TCP ports to Windows.
+    port_forwarded: "localhost:%{host} => port %{guest} in the guest"
+    port_corrected: "Port %{host} is in use. Forwarding port %{guest} to %{free} instead."
+    port_unreachable: |-
+      Windows can't connect to localhost:%{host} yet. If that doesn't change,
+      check that %UserProfile%\.wslconfig doesn't turn off localhostForwarding.
+    ports_need_reload: |-
+      The machine was started without a network of its own, so its ports were
+      not forwarded. Run `vagrant reload`.
+    ports_blocked: |-
+      Ports were not forwarded to other numbers, because the distro can't have a
+      network of its own: %{reason}.
+
+      WSL offers each port on the Windows localhost under its own number.
 
     states:
       short_running: "running"
@@ -108,6 +120,10 @@ en:
         it, remove it before you try again:
 
           wsl --unregister %{name}
+      port_in_use: |-
+        Port %{host} is in use on Windows, so port %{guest} of the guest can't be
+        forwarded to it. Close the program that uses it, change `host` in the
+        Vagrantfile, or add `auto_correct: true` to let Vagrant pick another.
       transfer_failed: |-
         Copying between Windows and the guest failed.
 
