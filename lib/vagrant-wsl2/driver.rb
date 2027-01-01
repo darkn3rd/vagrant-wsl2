@@ -166,17 +166,23 @@ module VagrantPlugins
       # Gives the distro its own network or puts it back in the shared one,
       # which takes effect when it starts, so a change stops the distro.
       # Returns the reason when it can't have its own.
-      def configure_network(private:)
+      def configure_network(private:, addresses: [])
         if private
-          result = execute(Network::PRIVATE, shared: true)
+          result = execute(Network.private(addresses), shared: true)
           blocked = result.stderr.strip if result.status == Network::UNSUPPORTED
           raise Errors::GuestSetupFailed, output: result.output unless blocked || result.success?
         end
         result = execute!(Network::SHARED, shared: true) if !private || blocked
-        halt if result.stdout.include?("changed")
-        return blocked if blocked || !private || private?
+        own = private && !blocked
+        # When setting it up failed the last time, this start may do better.
+        halt if result.stdout.include?("changed") || (own && !private?)
+        return blocked if !own || private?
 
-        "setting it up failed, see #{Network::LOG} in the guest"
+        taken = execute("cat #{Network::DIR}/taken 2>/dev/null", shared: true).stdout.strip
+        return "setting it up failed, see #{Network::LOG} in the guest" if taken.empty?
+
+        halt
+        raise Errors::AddressInUse, ip: taken
       end
 
       # The ids of the ports that are forwarded.

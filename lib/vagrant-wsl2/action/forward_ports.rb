@@ -3,6 +3,8 @@
 require "socket"
 require "vagrant/util/is_port_open"
 
+require_relative "../network"
+
 module VagrantPlugins
   module Wsl2
     module Action
@@ -14,19 +16,10 @@ module VagrantPlugins
         end
 
         def self.ports(networks)
-          networks.filter_map do |type, options|
-            next if type != :forwarded_port || options[:disabled] || options[:id].to_s == "ssh"
-            next if options[:protocol].to_s == "udp"
-
+          Network.ports(networks).map do |options|
             Port.new(guest: options[:guest].to_i, host: options[:host].to_i,
                      guest_ip: options[:guest_ip] || "127.0.0.1", auto_correct: options[:auto_correct])
           end
-        end
-
-        # WSL offers every port under its own number already, so a machine only
-        # needs its own network when a number changes.
-        def self.needed?(networks)
-          ports(networks).any? { |port| port.guest != port.host }
         end
 
         def initialize(app, _env, in_use: method(:in_use?), delay: 0.25)
@@ -39,7 +32,7 @@ module VagrantPlugins
         def call(env)
           machine = env[:machine]
           networks = machine.config.vm.networks
-          return @app.call(env) unless self.class.needed?(networks)
+          return @app.call(env) unless Network.own?(networks)
 
           driver = machine.provider.driver
           ports = self.class.ports(networks)
@@ -54,7 +47,7 @@ module VagrantPlugins
         def forward(env, driver, ports, hosts)
           unless driver.private?
             reason = env[:wsl2_network_blocked]
-            env[:ui].warn(reason ? I18n.t("vagrant_wsl2.ports_blocked", reason: reason) : I18n.t("vagrant_wsl2.ports_need_reload"))
+            env[:ui].warn(reason ? I18n.t("vagrant_wsl2.network_blocked", reason: reason) : I18n.t("vagrant_wsl2.network_needs_reload"))
             return
           end
 

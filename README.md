@@ -23,7 +23,7 @@ Tested on:
 
 | Windows | CPU | WSL | Vagrant (its Ruby) | vagrant-wsl2 | What was run |
 | --- | --- | --- | --- | --- | --- |
-| 11 Home 10.0.26300 | amd64 | 2.7.11.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with a local build of the `hako/gentoo` box (2026.12.27), with a Gentoo image file, and with Debian 1.26.0.0 from the Microsoft catalog; `scripts/smoke-ports.ps1` passes with that Gentoo box image, Debian 1.26.0.0 and Ubuntu 26.04.1 |
+| 11 Home 10.0.26300 | amd64 | 2.7.11.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with a local build of the `hako/gentoo` box (2026.12.27), with a Gentoo image file, and with Debian 1.26.0.0 from the Microsoft catalog; `scripts/smoke-ports.ps1` passes with that Gentoo box image, Debian 1.26.0.0 and Ubuntu 26.04.1; `scripts/smoke-private.ps1` passes with Debian and that Gentoo box image |
 | Server 2025 10.0.26100 | amd64 | 3.0.5.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with the `hako/gentoo` box (2026.12.29) and with Debian 1.26.0.0 from the Microsoft catalog; `vagrant up` downloads and starts `hako/gentoo` from its catalog |
 
 Not tested yet: other distros in the Microsoft catalog, Windows 10, and Windows
@@ -156,9 +156,9 @@ Vagrant.configure("2") do |config|
 end
 ```
 
-- They share one network, so they reach each other on `localhost`, not by
-  hostname or IP address, and each service needs a port of its own. Machines
-  with forwarded ports are different: see [Networking](#networking).
+- Give each a `private_network` address, and they reach each other on it.
+  Without one they share a network, where they reach each other on `localhost`
+  and each service needs a port of its own. See [Networking](#networking).
 - Set `name` and `install_dir` per machine, if at all. Two machines can't share
   them.
 - `vagrant up` starts them one after the other.
@@ -190,7 +190,8 @@ images that don't have one. `wsl.exe` works with any image.
 The consequences are that `vagrant ssh-config` prints an address that nothing
 listens on, `vagrant ssh -- <ssh options>` ignores the options, and the
 `rsync` synced folder type and the `ansible` provisioner don't work. Use
-`ansible_local`.
+`ansible_local`. The `salt` provisioner with `masterless` works too, because it
+installs and runs Salt in the guest.
 
 ### Synced folders
 
@@ -215,15 +216,32 @@ config.vm.network "forwarded_port", guest: 80, host: 8080
 config.vm.network "forwarded_port", guest: 80, host: 8081
 ```
 
+Machines with a `private_network` address reach each other on it, also from
+different projects:
+
+```ruby
+config.vm.define "web" do |web|
+  web.vm.network "private_network", ip: "192.168.56.11"
+end
+
+config.vm.define "lb" do |lb|
+  lb.vm.network "private_network", ip: "192.168.56.10"
+  lb.vm.network "forwarded_port", guest: 80, host: 8080
+end
+```
+
 WSL runs all distros in one network, where only one of them can have port 80. A
-machine with a `forwarded_port` whose `guest` and `host` differ therefore gets a
-network of its own:
+machine with a `private_network`, or with a `forwarded_port` whose `guest` and
+`host` differ, therefore gets a network of its own:
 
 - Only the forwarded ports are available in Windows, on `localhost` and not from
   other computers.
-- It has its own `localhost`, so it can't reach other distros there. Machines
-  that have their own network reach each other by IP address, which can change
-  at each start.
+- Windows can't reach the `private_network` addresses. Use forwarded ports.
+- The guest has the address on `eth0`, and not on a second interface. With
+  `type: "dhcp"`, or without a `private_network`, it only has an address from
+  WSL, which changes at each start.
+- It has its own `localhost`, so it can't reach other distros there.
+- `vagrant up` stops if another running machine has the same address.
 - `vagrant up` stops if a host port is in use, unless the port has
   `auto_correct: true`.
 - The image needs systemd, the `ip` command and the NAT networking mode of WSL,
@@ -236,12 +254,12 @@ Other machines stay in the shared network. WSL makes each port they listen on
 available on `localhost` in Windows, under the same number. They reach each
 other on `localhost`, and two of them can't listen on the same port.
 
-`private_network`, `public_network` and UDP ports are ignored, with a warning.
-After you change a forwarded port, run `vagrant reload`.
+`public_network`, IPv6 addresses and UDP ports are ignored, with a warning.
+After you change a network setting, run `vagrant reload`.
 
 To give a machine its own network, the plugin points `/sbin/init` in the guest
 to a script that creates a network namespace and starts systemd in it.
-`systemd-socket-proxyd` forwards the ports. Removing the forwarded ports from
+`systemd-socket-proxyd` forwards the ports. Removing the network settings from
 the Vagrantfile undoes this at the next `vagrant reload`.
 
 ## Things to know
@@ -323,7 +341,9 @@ development commands. Make is optional.
 `scripts/smoke.ps1` (PowerShell 7) takes a real machine through its life in a
 separate `VAGRANT_HOME`, and removes it afterwards. `scripts/smoke-multi.ps1`
 does that with two machines, and `scripts/smoke-ports.ps1` with two projects
-that both use port 80, from Debian unless you pass another `-Distro`:
+that both use port 80. `scripts/smoke-private.ps1` runs two web servers and a
+machine in front of them on a `private_network`. They use Debian unless you pass
+another `-Distro`:
 
 ```powershell
 scripts/smoke.ps1 -Box path\to\gentoo-wsl2-amd64.box
