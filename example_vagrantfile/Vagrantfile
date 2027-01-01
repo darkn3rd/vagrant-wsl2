@@ -12,7 +12,8 @@ Vagrant.configure("2") do |config|
   # config.vm.network "forwarded_port", guest: 80, host: 8080
 
   # An address where other machines reach this one. To reach the machine from
-  # Windows, for example in a browser, use a forwarded_port instead.
+  # Windows, for example in a browser, use a forwarded_port, or see Networking in
+  # the README.
   # config.vm.network "private_network", ip: "192.168.56.11"
 
   config.vm.provider :wsl2 do |wsl|

@@ -236,8 +236,8 @@ machine with a `private_network`, or with a `forwarded_port` whose `guest` and
 
 - Only the forwarded ports are available in Windows, on `localhost` and not from
   other computers.
-- Windows has no route to the `private_network` addresses. Use forwarded ports,
-  or [add a route](#reaching-a-private_network-address-from-windows).
+- Windows has no route to most `private_network` addresses. Use forwarded ports,
+  or see [below](#reaching-a-private_network-address-from-windows).
 - The guest has the address on `eth0`, and not on a second interface. With
   `type: "dhcp"`, or without a `private_network`, it only has an address from
   WSL, which changes at each start.
@@ -260,8 +260,23 @@ After you change a network setting, run `vagrant reload`.
 
 #### Reaching a private_network address from Windows
 
-Forwarded ports need no setup. To open `http://192.168.57.11` in Windows
-instead, add a route to the address in PowerShell as administrator:
+Forwarded ports work on every computer. There are two ways to use the address
+instead.
+
+Without administrator rights, take an address from the range of WSL, which
+Windows can already reach. This prints the address and prefix length that
+Windows has in it, for example `172.29.16.1/20`:
+
+```powershell
+Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias "vEthernet (WSL*" | ForEach-Object { "$($_.IPAddress)/$($_.PrefixLength)" }
+```
+
+With that range, `ip: "172.29.30.11"` makes `http://172.29.30.11` work in
+Windows. WSL picks the range. It differs between computers and can change, so
+don't put such an address in a `Vagrantfile` you share.
+
+For an address outside that range, such as `192.168.57.11`, add a route in
+PowerShell as administrator:
 
 ```powershell
 New-NetRoute -DestinationPrefix "192.168.57.11/32" -InterfaceAlias "vEthernet (WSL (Hyper-V firewall))" -PolicyStore ActiveStore
