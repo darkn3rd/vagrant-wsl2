@@ -361,6 +361,14 @@ With Make, `make smoke`, `make smoke-multi`, `make smoke-ports` and
 make smoke-all DISTRO=Ubuntu
 ```
 
+Run them from PowerShell. An MSYS2 shell leaves out most of the Windows `PATH`
+and clears `PATHEXT`, so it reports `pwsh: command not found`. To use one
+anyway, set both for the command:
+
+```shell
+PATHEXT=".COM;.EXE;.BAT;.CMD" PATH="$PATH:/c/Program Files/PowerShell/7:/c/Program Files/Vagrant/bin" make smoke-all
+```
+
 ### Releasing
 
 A version can't be replaced on RubyGems.org, so run `scripts/smoke.ps1` on
