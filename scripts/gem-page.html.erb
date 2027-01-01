@@ -31,15 +31,11 @@ commands = {
 <link rel="icon" type="image/png" href="vagrant_wsl2_square.png">
 <style>
 :root {
-  color-scheme: light dark;
-  --page: #f4f6f8; --card: #fff; --line: #d3dae1; --text: #16191e; --dim: #56616d;
-  --accent: #0850c5; --badge: #dce8fd; --badge-text: #0a3f98;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #16191e; --card: #000; --line: #333a45; --text: #fbfbfb; --dim: #b4bec8;
-    --accent: #6ea5ff; --badge: #173a70; --badge-text: #fff;
-  }
+  color-scheme: light dark; /* the visitor's theme, until the button sets one */
+  --page: light-dark(#f4f6f8, #16191e); --card: light-dark(#fff, #000);
+  --line: light-dark(#d3dae1, #333a45); --text: light-dark(#16191e, #fbfbfb);
+  --dim: light-dark(#56616d, #b4bec8); --accent: light-dark(#0850c5, #6ea5ff);
+  --badge: light-dark(#dce8fd, #173a70); --badge-text: light-dark(#0a3f98, #fff);
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
@@ -55,6 +51,7 @@ header .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 40
 header img { width: 260px; height: auto; }
 header p { color: var(--dim); }
 .badge { padding: 2px 10px; border-radius: 4px; background: var(--badge); color: var(--badge-text); }
+#theme { margin-left: auto; align-self: flex-start; }
 .release { margin: 8px 0 10px; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 0 48px; padding-block: 0 48px; }
 .copy { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
@@ -70,6 +67,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 footer { padding: 20px 0; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
 @media (max-width: 760px) { .columns { grid-template-columns: minmax(0, 1fr); } }
 </style>
+<script>
+// Before the page is drawn, so that a saved theme does not flash.
+try { document.documentElement.style.colorScheme = localStorage.getItem("theme") || ""; } catch {}
+</script>
 </head>
 <body>
 <header>
@@ -80,6 +81,7 @@ footer { padding: 20px 0; border-top: 1px solid var(--line); color: var(--dim); 
     <p class="release"><code class="badge"><%= h spec.version %></code> <%= day.(file) %></p>
     <p><%= h spec.summary %></p>
   </div>
+  <button type="button" id="theme"></button>
 </div>
 </header>
 <div class="wrap columns">
@@ -118,6 +120,20 @@ footer { padding: 20px 0; border-top: 1px solid var(--line); color: var(--dim); 
 </div>
 <footer><div class="wrap">This is the project's own gem repository, for installing without RubyGems.org.</div></footer>
 <script>
+const root = document.documentElement;
+const themeButton = document.getElementById("theme");
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+const otherTheme = () =>
+  (root.style.colorScheme || (systemDark.matches ? "dark" : "light")) === "dark" ? "light" : "dark";
+const labelThemeButton = () => { themeButton.textContent = otherTheme() === "dark" ? "Dark theme" : "Light theme"; };
+themeButton.addEventListener("click", () => {
+  root.style.colorScheme = otherTheme();
+  try { localStorage.setItem("theme", root.style.colorScheme); } catch {}
+  labelThemeButton();
+});
+systemDark.addEventListener("change", labelThemeButton);
+labelThemeButton();
+
 document.querySelectorAll(".copy button").forEach((button) => {
   button.addEventListener("click", async () => {
     const code = button.previousElementSibling;
