@@ -128,6 +128,7 @@ option.
 | `install_dir` | under `.vagrant` | Folder for the virtual disk |
 | `systemd` | `nil` | Turn systemd on or off; `nil` leaves it to the image |
 | `conf` | `{}` | More settings for `/etc/wsl.conf`, for example `{ "interop" => { "appendWindowsPath" => false } }` |
+| `route` | `false` | Let Windows reach the `private_network` addresses. Windows asks for permission; see [Networking](#reaching-a-private_network-address-from-windows) |
 | `catalog_url` | the Microsoft one | Another catalog in the same format, for `distro` |
 
 With `distro` or `image` set, `config.vm.box` is ignored, so one Vagrantfile
@@ -275,8 +276,24 @@ With that range, `ip: "172.29.30.11"` makes `http://172.29.30.11` work in
 Windows. WSL picks the range. It differs between computers and can change, so
 don't put such an address in a `Vagrantfile` you share.
 
-For an address outside that range, such as `192.168.57.11`, add a route in
-PowerShell as administrator:
+For an address outside that range, such as `192.168.57.11`, Windows needs a
+route. The plugin adds it with:
+
+```ruby
+config.vm.provider(:wsl2) { |wsl| wsl.route = true }
+```
+
+Only an administrator can add a route, so Windows asks for permission. An address
+in the range of WSL never needs that. One route covers the subnet, and with it
+all machines that have an address there. `vagrant up` asks again after Windows
+restarts. If you decline, it warns and goes on. It doesn't add a route when
+another adapter has the subnet.
+
+The permission can't be given in advance with a password or an environment
+variable. Where nobody can answer, use forwarded ports, run Vagrant in a terminal
+that is already an administrator, or add the route beforehand.
+
+To add one yourself, in PowerShell as administrator:
 
 ```powershell
 New-NetRoute -DestinationPrefix "192.168.57.11/32" -InterfaceAlias "vEthernet (WSL (Hyper-V firewall))" -PolicyStore ActiveStore
@@ -284,12 +301,14 @@ New-NetRoute -DestinationPrefix "192.168.57.11/32" -InterfaceAlias "vEthernet (W
 
 - Some versions of WSL name the adapter differently. This prints the name:
   `(Get-NetAdapter -IncludeHidden -Name "vEthernet (WSL*").Name`
-- The route stays when the machine or WSL restarts, but not when Windows does.
+- The route stays when the machine or WSL restarts, and after `vagrant destroy`,
+  but not when Windows restarts.
 - After WSL restarts, the first request can time out.
 - VirtualBox often uses `192.168.56.x` for its own host-only network. Use another
   range for WSL machines if you have both.
 
-To remove it:
+To remove it, also as administrator, with `192.168.57.0/24` if the plugin added
+it:
 
 ```powershell
 Remove-NetRoute -DestinationPrefix "192.168.57.11/32" -Confirm:$false

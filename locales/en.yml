@@ -41,6 +41,20 @@ en:
       It stays in the one that all WSL distros share, without the addresses from
       `private_network`. WSL offers its ports on the Windows localhost under
       their own numbers, not the ones from `forwarded_port`.
+    route_ready: "Windows can reach the machine at %{ip}"
+    route_missing: |-
+      Windows can't reach %{ip}: it is outside the range of WSL, %{range}. Use a
+      forwarded port or an address in that range, or set `wsl.route = true`, which
+      needs an administrator.
+    route_adding: |-
+      %{ip} is outside the range of WSL, %{range}, so Windows needs a route to
+      %{subnet}. Adding it needs an administrator: Windows asks for permission.
+    route_not_added: |-
+      The route to %{subnet} was not added, so Windows can't reach %{ip}. Other
+      machines and forwarded ports work without it. Run `vagrant up` to try again.
+    route_conflict: |-
+      Windows can't reach %{ip}: it uses %{used} for the adapter '%{adapter}'. Use
+      a forwarded port, or another range for `private_network`.
 
     states:
       short_running: "running"

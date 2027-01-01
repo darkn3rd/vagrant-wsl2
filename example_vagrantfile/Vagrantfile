@@ -36,6 +36,10 @@ Vagrant.configure("2") do |config|
     # Other settings for /etc/wsl.conf.
     # wsl.conf = { "interop" => { "appendWindowsPath" => false } }
 
+    # Lets Windows reach a private_network address outside the range of WSL.
+    # Needs an administrator: Windows asks for permission.
+    # wsl.route = false
+
     # Where wsl.distro is looked up.
     # wsl.catalog_url = "https://raw.githubusercontent.com/microsoft/WSL/master/distributions/DistributionInfo.json"
   end
