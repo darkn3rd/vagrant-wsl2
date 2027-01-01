@@ -32,7 +32,7 @@ module VagrantPlugins
         #!/bin/sh
         # Installed by vagrant-wsl2. Starts systemd in a network namespace of
         # its own, so that this distro can use the same ports as others.
-        PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+        export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         dir=@DIR@
         private="@PRIVATE@"
 
@@ -79,6 +79,18 @@ module VagrantPlugins
           echo 1 > /proc/sys/net/ipv4/ip_forward
           echo 1 > /proc/sys/net/ipv4/conf/eth0/proxy_arp
 
+          # Windows remembers the MAC address that an address had before the WSL VM
+          # restarted, and keeps sending there for some 9 seconds. With
+          # arp_notify, Linux announces the addresses of eth0 when its MAC address
+          # is set, also when it stays the same.
+          echo 1 > /proc/sys/net/ipv4/conf/eth0/arp_notify
+          announce() {
+            ip addr add $1/32 dev eth0
+            ip link set eth0 address $(cat /sys/class/net/eth0/address) || true
+            ip addr del $1/32 dev eth0
+          }
+          announce $address
+
           ip link set vgrp$n netns $dir/guest
           nsenter --net=$dir/guest sh -exc "
             ip link set vgrp$n name eth0
@@ -99,6 +111,7 @@ module VagrantPlugins
               fi
               sleep 0.1
             done
+            announce $address
             nsenter --net=$dir/guest sh -exc "
               ip addr add $address/32 dev eth0
               ip route replace ${network#*=} via 198.18.0.1 dev eth0 onlink src $address"
