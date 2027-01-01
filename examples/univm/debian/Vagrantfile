@@ -1,0 +1,14 @@
+# A web server on Debian from the Microsoft catalog: http://localhost:8080
+Vagrant.configure("2") do |config|
+  config.vm.hostname = "debian"
+  config.vm.network "forwarded_port", guest: 80, host: 8080
+  config.vm.provider(:wsl2) { |wsl| wsl.distro = "Debian" }
+
+  config.vm.provision "shell", inline: <<~SH
+    set -e
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq
+    apt-get install -y -qq nginx
+    echo "hello from $(uname -n)" > /var/www/html/index.html
+  SH
+end

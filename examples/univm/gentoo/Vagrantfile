@@ -1,0 +1,22 @@
+# A web server on Gentoo from a hako box: http://localhost:8080
+Vagrant.configure("2") do |config|
+  config.vm.box = "hako/gentoo"
+  config.vm.box_url = "https://darkn3rd.github.io/hako/gentoo.json"
+  config.vm.hostname = "gentoo"
+  config.vm.network "forwarded_port", guest: 80, host: 8080
+  config.vm.provider :wsl2
+
+  # Python is part of Gentoo, so nothing has to be compiled.
+  config.vm.provision "shell", inline: <<~SH
+    set -e
+    mkdir -p /srv/www
+    echo "hello from $(uname -n)" > /srv/www/index.html
+    cat > /etc/systemd/system/web.service <<'UNIT'
+    [Service]
+    ExecStart=/usr/bin/env python3 -m http.server 80 --directory /srv/www
+    [Install]
+    WantedBy=multi-user.target
+    UNIT
+    systemctl enable --now web
+  SH
+end

@@ -1,0 +1,10 @@
+# A web server on VirtualBox: http://localhost:8081
+Vagrant.configure("2") do |config|
+  config.vm.hostname = "web02"
+  config.vm.box = "hako/debian-13"
+  config.vm.box_url = "https://darkn3rd.github.io/hako/debian-13.json"
+  config.vm.network "forwarded_port", guest: 80, host: 8081
+  config.vm.provider :virtualbox
+
+  config.vm.provision "shell", path: "../web.sh"
+end

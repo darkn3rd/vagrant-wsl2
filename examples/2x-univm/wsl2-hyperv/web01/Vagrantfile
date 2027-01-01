@@ -1,0 +1,18 @@
+# A web server on WSL2: http://localhost:8080
+Vagrant.configure("2") do |config|
+  config.vm.hostname = "web01"
+  config.vm.network "forwarded_port", guest: 80, host: 8080
+
+  config.vm.provider :wsl2 do |wsl|
+    wsl.name = "wsl2-hyperv-web01"
+    wsl.distro = "Debian"
+  end
+
+  config.vm.provision "shell", inline: <<~SH
+    set -e
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq
+    apt-get install -y -qq nginx
+    echo "hello from $(uname -n)" > /var/www/html/index.html
+  SH
+end

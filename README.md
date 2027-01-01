@@ -117,6 +117,9 @@ and `ssh-config`.
 [example_vagrantfile/Vagrantfile](example_vagrantfile/Vagrantfile) lists every
 option.
 
+[examples](examples/README.md) has projects to try: one machine, two projects side
+by side, and a load balancer with three web servers.
+
 ## Configuration
 
 | Option | Default | Description |

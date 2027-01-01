@@ -1,0 +1,15 @@
+# A web server from a .wsl file: http://localhost:8080
+# `make image` downloads the one of Rocky Linux 9 to custom.wsl. Any other works
+# too: change the provisioner if it has no dnf.
+Vagrant.configure("2") do |config|
+  config.vm.hostname = "custom"
+  config.vm.network "forwarded_port", guest: 80, host: 8080
+  config.vm.provider(:wsl2) { |wsl| wsl.image = "custom.wsl" }
+
+  config.vm.provision "shell", inline: <<~SH
+    set -e
+    dnf install -y -q nginx
+    echo "hello from $(uname -n)" > /usr/share/nginx/html/index.html
+    systemctl enable --now nginx
+  SH
+end
