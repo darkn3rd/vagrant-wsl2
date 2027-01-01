@@ -264,9 +264,11 @@ Forwarded ports need no setup. To open `http://192.168.57.11` in Windows
 instead, add a route to the address in PowerShell as administrator:
 
 ```powershell
-New-NetRoute -DestinationPrefix "192.168.57.11/32" -InterfaceAlias "vEthernet (WSL*)" -PolicyStore ActiveStore
+New-NetRoute -DestinationPrefix "192.168.57.11/32" -InterfaceAlias "vEthernet (WSL (Hyper-V firewall))" -PolicyStore ActiveStore
 ```
 
+- Some versions of WSL name the adapter differently. This prints the name:
+  `(Get-NetAdapter -IncludeHidden -Name "vEthernet (WSL*").Name`
 - The route stays when the machine or WSL restarts, but not when Windows does.
 - After WSL restarts, the first request can time out.
 - VirtualBox often uses `192.168.56.x` for its own host-only network. Use another
