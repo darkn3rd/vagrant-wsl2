@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest something new, or an improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start with the problem. A clear problem is useful even when you don't have a solution in mind.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to do?
+      description: The task or project you need this for.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What happens today?
+      description: What did you try, including any workaround, and why isn't that good enough?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How should it work, if you have an idea?
+  - type: textarea
+    id: vagrantfile
+    attributes:
+      label: Example Vagrantfile
+      description: How would you like to write it? It is formatted as Ruby, so no backticks are needed.
+      render: ruby
+  - type: textarea
+    id: links
+    attributes:
+      label: Links
+      description: Related issues, documentation, or another Vagrant provider that already does this.
+  - type: textarea
+    id: other
+    attributes:
+      label: Other
