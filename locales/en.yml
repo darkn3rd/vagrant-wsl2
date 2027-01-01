@@ -20,6 +20,12 @@ en:
       `vagrant destroy`.
 
       %{message}
+    wsl_old: |-
+      WSL %{version} is older than %{tested}, the version this plugin was last
+      tested with. To update it, run this. It stops all running distros, and
+      Windows asks for administrator permission:
+
+        wsl --update
     network_ignored: |-
       The wsl2 provider does not support `%{type}`, so it has no effect.
     address_ignored: |-

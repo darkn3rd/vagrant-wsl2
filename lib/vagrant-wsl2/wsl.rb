@@ -11,6 +11,10 @@ module VagrantPlugins
       # Without WSL_UTF8, wsl.exe writes its own messages in UTF-16.
       ENVIRONMENT = { "WSL_UTF8" => "1" }.freeze
 
+      # The newest WSL that the plugin was tested with. `vagrant up` and
+      # scripts/doctor.ps1 warn about an older one.
+      TESTED = "3.0.5"
+
       # status is nil when wsl.exe itself failed: it then exits with a code
       # outside 0..255, which no guest command can produce.
       Result = Struct.new(:status, :stdout, :stderr) do
@@ -27,6 +31,13 @@ module VagrantPlugins
 
       def available?
         File.file?(path)
+      end
+
+      # The version in the output of `wsl --version`. Windows translates the text
+      # around it, but WSL's own version always comes first.
+      def version(output)
+        number = output[/\d+(\.\d+)+/]
+        number && Gem::Version.new(number)
       end
 
       # Runs wsl.exe and yields :stdout or :stderr with each piece of output

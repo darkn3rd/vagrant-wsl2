@@ -16,7 +16,8 @@ A machine can come from:
 ## Requirements
 
 - Windows 11, or a Windows 10 that can run the current WSL
-- WSL, installed or updated with `wsl --update` (`wsl --version` must work)
+- WSL (`wsl --version` must work), preferably up to date: `vagrant up` warns when
+  it is older than the version the plugin was last tested with
 - Vagrant 2.4 or later, installed in Windows and not inside a distro
 
 Tested on:
@@ -24,10 +25,21 @@ Tested on:
 | Windows | CPU | WSL | Vagrant (its Ruby) | vagrant-wsl2 | What was run |
 | --- | --- | --- | --- | --- | --- |
 | 11 Home 10.0.26300 | amd64 | 2.7.11.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with a local build of the `hako/gentoo` box (2026.12.27), with a Gentoo image file, and with Debian 1.26.0.0 from the Microsoft catalog; `scripts/smoke-ports.ps1` passes with that Gentoo box image, Debian 1.26.0.0 and Ubuntu 26.04.1; `scripts/smoke-private.ps1` passes with Debian and that Gentoo box image |
+| 11 Home 10.0.26300 | amd64 | 3.0.5.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1`, `scripts/smoke-multi.ps1`, `scripts/smoke-ports.ps1` and `scripts/smoke-private.ps1` pass with Debian 1.26.0.0 |
 | Server 2025 10.0.26100 | amd64 | 3.0.5.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with the `hako/gentoo` box (2026.12.29) and with Debian 1.26.0.0 from the Microsoft catalog; `vagrant up` downloads and starts `hako/gentoo` from its catalog |
 
 Not tested yet: other distros in the Microsoft catalog, Windows 10, and Windows
 on Arm. Add a row when you test another computer.
+
+## Update WSL
+
+```powershell
+wsl --update
+```
+
+This stops all running distros, including the ones of Docker Desktop, so save your
+work first. Windows asks for administrator permission. If nothing seems to happen,
+look for the prompt in the taskbar. `wsl --version` shows the result.
 
 ## Install
 

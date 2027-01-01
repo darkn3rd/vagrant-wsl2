@@ -22,6 +22,7 @@ module VagrantPlugins
       autoload :Start,           action_root.join("start")
       autoload :UsesBox,         action_root.join("uses_box")
       autoload :WarnNetworks,    action_root.join("warn_networks")
+      autoload :WarnVersion,     action_root.join("warn_version")
 
       def self.builder
         Vagrant::Action::Builder.new
@@ -49,6 +50,7 @@ module VagrantPlugins
       # that an interrupted `vagrant up` didn't mount.
       def self.action_start
         builder.tap do |b|
+          b.use WarnVersion
           b.use Call, IsUp do |env, b2|
             if env[:result]
               b2.use Message, message("already_running")

@@ -89,7 +89,9 @@ function Test-Wsl {
     $output = (& $wsl --version 2>$null) -join "`n"
     $exit = $LASTEXITCODE
     $version = Get-Version $output
-    if ($exit -eq 0 -and $version) { Ok "WSL $version" }
+    $tested = Get-Version ((Get-Content (Join-Path $repo 'lib/vagrant-wsl2/wsl.rb')) -match 'TESTED = ')
+    if ($exit -eq 0 -and $version -and $version -lt $tested) { Warn "WSL $version is older than $tested, the version the plugin was last tested with" 'mise run update-wsl, or: wsl --update' }
+    elseif ($exit -eq 0 -and $version) { Ok "WSL $version" }
     else { Fail 'wsl --version failed: WSL is not installed, or is the old version built into Windows' "If it isn't installed, run this in PowerShell as administrator, then restart Windows:`nwsl --install --no-distribution`nIf it's the old version: wsl --update`nIf neither works, install the .msi file from https://github.com/microsoft/WSL/releases" }
 
     # On when the Virtual Machine Platform runs, which WSL2 needs
