@@ -51,8 +51,8 @@ class AddRoutesTest < Minitest::Test
 
   def setup = AddRoutes.unreachable.clear
 
-  def up(ip, windows, route: true, private: true)
-    driver = Struct.new(:private?).new(private)
+  def up(ip, windows, route: true, private: true, present: [ip])
+    driver = Struct.new(:private?, :addresses).new(private, present)
     vm = Struct.new(:networks).new([[:private_network, { ip: ip }]])
     machine = Struct.new(:config, :provider, :provider_config)
                     .new(Struct.new(:vm).new(vm), Struct.new(:driver).new(driver), Struct.new(:route).new(route))
@@ -83,6 +83,29 @@ class AddRoutesTest < Minitest::Test
     assert_match(%r{\Adetail .*route_missing.*172\.29\.16\.0/20}, up("192.168.57.11", windows, route: false).join)
     assert_empty up("192.168.57.12", windows, route: false)
     assert_empty windows.added
+  end
+
+  def test_a_machine_with_the_setting_after_one_without_it
+    windows = FakeWindows.new(ROUTES)
+    assert_match(/route_missing/, up("192.168.57.11", windows, route: false).join)
+    assert_match(/route_adding.*route_ready/, up("192.168.57.12", windows).join)
+    assert_equal [["192.168.57.0/24", 27]], windows.added
+  end
+
+  def test_says_nothing_more_without_the_setting_after_a_refusal
+    windows = FakeWindows.new(ROUTES, allow: false)
+    assert_match(/route_not_added/, up("192.168.57.11", windows).join)
+    assert_empty up("192.168.57.12", windows, route: false)
+  end
+
+  def test_an_address_that_needs_a_reload
+    windows = FakeWindows.new(ROUTES)
+    %w[192.168.57.11 172.29.30.11].each do |ip|
+      assert_match(/\Awarn .*address_needs_reload.*#{ip}/, up(ip, windows, present: ["172.29.18.4"]).join)
+    end
+    assert_equal 0, windows.reads
+    assert_empty windows.added
+    assert_match(/route_ready/, up("192.168.57.12", windows).join)
   end
 
   def test_nothing_to_say_without_a_network_of_its_own

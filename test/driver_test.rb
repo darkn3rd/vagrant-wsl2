@@ -114,6 +114,12 @@ class DriverTest < Minitest::Test
     assert_equal ["--terminate", "box"], wsl.calls.last.first
   end
 
+  def test_addresses
+    out = "13: eth0    inet 172.29.81.134/32 scope global eth0\\       valid_lft forever\n" \
+          "13: eth0    inet 192.168.57.11/32 scope global eth0\\       valid_lft forever\n"
+    assert_equal %w[172.29.81.134 192.168.57.11], driver(FakeWsl.new { Result.new(0, out, "") }).addresses
+  end
+
   def test_forwarded
     out = "vagrant-wsl2-forward-8080.socket loaded active listening Port 8080\nvagrant-wsl2-forward-443.socket loaded\n"
     assert_equal [8080, 443], driver(FakeWsl.new { Result.new(0, out, "") }).forwarded

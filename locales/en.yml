@@ -35,6 +35,8 @@ en:
     network_needs_reload: |-
       The machine was started without a network of its own, so its forwarded
       ports and private addresses don't work yet. Run `vagrant reload`.
+    address_needs_reload: |-
+      The machine doesn't have the address %{ip} yet. Run `vagrant reload`.
     network_blocked: |-
       The distro can't have a network of its own: %{reason}.
 
