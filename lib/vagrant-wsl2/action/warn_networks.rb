@@ -3,9 +3,7 @@
 module VagrantPlugins
   module Wsl2
     module Action
-      # Says which config.vm.network settings have no effect. WSL gives every
-      # distro the same network and offers its ports on the Windows localhost
-      # under the same numbers.
+      # Says which config.vm.network settings have no effect.
       class WarnNetworks
         def initialize(app, _env)
           @app = app
@@ -24,8 +22,8 @@ module VagrantPlugins
 
             if type != :forwarded_port
               [:network_ignored, { type: type }]
-            elsif options[:guest].to_i != options[:host].to_i
-              [:port_not_remapped, { guest: options[:guest], host: options[:host] }]
+            elsif options[:protocol].to_s == "udp"
+              [:udp_ignored, { guest: options[:guest] }]
             end
           end
         end

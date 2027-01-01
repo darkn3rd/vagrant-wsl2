@@ -12,7 +12,8 @@ class WarnNetworksTest < Minitest::Test
     assert_empty warnings([:forwarded_port, { id: "ssh", guest: 22, host: 2222 }])
     assert_empty warnings([:forwarded_port, { guest: 8080, host: 8080 }])
     assert_empty warnings([:forwarded_port, { guest: 80, host: 8080, disabled: true }])
-    assert_equal [:port_not_remapped], warnings([:forwarded_port, { guest: 80, host: 8080 }])
+    assert_empty warnings([:forwarded_port, { guest: 80, host: 8080 }])
+    assert_equal [:udp_ignored], warnings([:forwarded_port, { guest: 53, host: 5353, protocol: "udp" }])
     assert_equal [:network_ignored], warnings([:private_network, { ip: "10.0.0.2" }])
   end
 end

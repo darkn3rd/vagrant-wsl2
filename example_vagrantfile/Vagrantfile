@@ -7,6 +7,10 @@ Vagrant.configure("2") do |config|
   # Written to /etc/wsl.conf. Without it the guest has the name of the computer.
   # config.vm.hostname = "dev"
 
+  # Port 80 of the guest becomes http://localhost:8080 in Windows. Gives the
+  # machine a network of its own; see Networking in the README.
+  # config.vm.network "forwarded_port", guest: 80, host: 8080
+
   config.vm.provider :wsl2 do |wsl|
     # A distro from `wsl --list --online`, instead of a box.
     # wsl.distro = "Debian"

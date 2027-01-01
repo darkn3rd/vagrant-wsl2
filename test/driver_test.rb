@@ -12,16 +12,20 @@ class DriverTest < Minitest::Test
     def name(id) = distros.find { |distro| distro.id == id }&.name
   end
 
-  # Records each wsl.exe call and answers it from the block.
+  # Records each wsl.exe call and answers it from the block, except for the
+  # question whether the distro has its own network.
   class FakeWsl
     attr_reader :calls
 
-    def initialize(&answer)
+    def initialize(private: false, &answer)
       @calls = []
+      @private = private
       @answer = answer
     end
 
     def run(*args, stdin: nil)
+      return Result.new(@private ? 0 : 1, "", "") if stdin == Wsl2::Network::CHECK
+
       @calls << [args, stdin]
       @answer&.call(args, stdin) || Result.new(0, "", "")
     end
@@ -70,6 +74,40 @@ class DriverTest < Minitest::Test
     assert_equal ["-d", "box", "-u", "vagrant"], args.first(4)
     assert_equal [stdin.bytesize.to_s, "bash -l"], args.last(2)
     assert_equal "echo 'é' \"$HOME\"".b, stdin
+  end
+
+  def test_commands_enter_the_distros_own_network
+    wsl = FakeWsl.new(private: true)
+    own = driver(wsl)
+    enter = ["-d", "box", "-u", "root", "--exec", "sh", "-c", Wsl2::Network::ENTER, "sh", "vagrant"]
+    own.execute("id", user: "vagrant")
+    assert_equal enter, wsl.calls.last.first.first(10)
+    assert_equal enter, own.shell_args("vagrant").first(10)
+    assert_equal enter, own.command_args("id", user: "vagrant", shell: "sh").first(10)
+    own.execute("id", user: "vagrant", shared: true)
+    assert_equal ["-d", "box", "-u", "vagrant"], wsl.calls.last.first.first(4)
+    refute_includes Wsl2::Network::ENTER, "\n"
+  end
+
+  def test_configure_network
+    changed = ->(private) { FakeWsl.new(private: private) { |_, stdin| Result.new(0, "changed\n", "") if stdin } }
+    wsl = changed.call(true)
+    assert_nil driver(wsl).configure_network(private: true)
+    assert_equal ["--terminate", "box"], wsl.calls.last.first
+    assert_match(/failed/, driver(changed.call(false)).configure_network(private: true))
+
+    wsl = FakeWsl.new
+    assert_nil driver(wsl).configure_network(private: false)
+    assert_equal [Wsl2::Network::SHARED], wsl.calls.map(&:last)
+
+    wsl = FakeWsl.new { |_, stdin| Result.new(3, "", "no ip\n") if stdin == Wsl2::Network::PRIVATE }
+    assert_equal "no ip", driver(wsl).configure_network(private: true)
+    assert_equal Wsl2::Network::SHARED, wsl.calls.last.last
+  end
+
+  def test_forwarded
+    out = "vagrant-wsl2-forward-8080.socket loaded active listening Port 8080\nvagrant-wsl2-forward-443.socket loaded\n"
+    assert_equal [8080, 443], driver(FakeWsl.new { Result.new(0, out, "") }).forwarded
   end
 
   def test_execute_raises_when_wsl_itself_fails
