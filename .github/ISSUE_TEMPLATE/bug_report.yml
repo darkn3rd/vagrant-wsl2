@@ -1,0 +1,91 @@
+name: Bug report
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Remove passwords, tokens and other private data from what you paste.
+        Don't report a security problem here: see the [security policy](https://github.com/darkn3rd/vagrant-wsl2/security/policy).
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What is the problem?
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "## Configuration"
+  - type: input
+    id: windows-version
+    attributes:
+      label: Windows version
+      description: Run `winver`.
+      placeholder: Windows 11 Home 24H2 (26100.1234)
+    validations:
+      required: true
+  - type: input
+    id: vagrant-version
+    attributes:
+      label: Vagrant version
+      description: Run `vagrant --version`.
+      placeholder: 2.4.9
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: vagrant-wsl2 version
+      description: Run `vagrant plugin list`.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: vagrantfile
+    attributes:
+      label: Vagrantfile
+      description: The shortest one that still shows the problem. It is formatted as Ruby, so no backticks are needed.
+      render: ruby
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected results
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual results
+      description: Include the full error message, if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Workaround
+      description: Have you found a way around it?
+  - type: input
+    id: debug-gist
+    attributes:
+      label: Debug gist
+      description: |
+        Link to a [gist](https://gist.github.com/) with the debug output. In PowerShell, `vagrant up --debug *> debug.log` saves it to a file. Check it for private data first.
+      placeholder: https://gist.github.com/...
+  - type: textarea
+    id: other
+    attributes:
+      label: Other
+      description: Anything else that could help, such as the output of `wsl --version`, or the distro or box you use.
