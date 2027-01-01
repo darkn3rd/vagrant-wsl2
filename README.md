@@ -286,8 +286,12 @@ config.vm.provider(:wsl2) { |wsl| wsl.route = true }
 Only an administrator can add a route, so Windows asks for permission. An address
 in the range of WSL never needs that. One route covers the subnet, and with it
 all machines that have an address there. `vagrant up` asks again after Windows
-restarts. If you decline, it warns and goes on. It doesn't add a route when
-another adapter has the subnet.
+restarts. If you decline, it warns and goes on.
+
+It doesn't add a route when another adapter already has one that covers the
+address, such as the host-only network of VirtualBox. The route of a VPN counts
+too: with one to `10.0.0.0/8`, no `10.x` address gets a route. `vagrant up` names
+the adapter. Use a forwarded port, or another range for `private_network`.
 
 The permission can't be given in advance with a password or an environment
 variable. Where nobody can answer, use forwarded ports, run Vagrant in a terminal
