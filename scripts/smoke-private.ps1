@@ -116,7 +116,7 @@ systemctl enable --now web
 
     Vagrant-Ok up
     Assert-Answer 'after up'
-    $v = & vagrant ssh web1 -c 'perl -MIO::Socket::INET -e "print IO::Socket::INET->new(PeerAddr => q(deb.debian.org:80), Timeout => 10) ? q(yes) : q(no)"'
+    $v = & vagrant ssh web1 -c 'perl -MIO::Socket::INET -e "print IO::Socket::INET->new(PeerAddr => q(deb.debian.org:80), Timeout => 10) ? q(yes) : qq(no: \$@)"'
     Assert 'web1 has internet' ($v -eq 'yes') $v
 
     Vagrant-Ok reload web1
