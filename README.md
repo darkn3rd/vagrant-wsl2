@@ -236,7 +236,8 @@ machine with a `private_network`, or with a `forwarded_port` whose `guest` and
 
 - Only the forwarded ports are available in Windows, on `localhost` and not from
   other computers.
-- Windows can't reach the `private_network` addresses. Use forwarded ports.
+- Windows has no route to the `private_network` addresses. Use forwarded ports,
+  or [add a route](#reaching-a-private_network-address-from-windows).
 - The guest has the address on `eth0`, and not on a second interface. With
   `type: "dhcp"`, or without a `private_network`, it only has an address from
   WSL, which changes at each start.
@@ -256,6 +257,28 @@ other on `localhost`, and two of them can't listen on the same port.
 
 `public_network`, IPv6 addresses and UDP ports are ignored, with a warning.
 After you change a network setting, run `vagrant reload`.
+
+#### Reaching a private_network address from Windows
+
+Forwarded ports need no setup. To open `http://192.168.57.11` in Windows
+instead, add a route to the address in PowerShell as administrator:
+
+```powershell
+New-NetRoute -DestinationPrefix "192.168.57.11/32" -InterfaceAlias "vEthernet (WSL*)" -PolicyStore ActiveStore
+```
+
+- The route stays when the machine or WSL restarts, but not when Windows does.
+- After WSL restarts, the first request can time out.
+- VirtualBox often uses `192.168.56.x` for its own host-only network. Use another
+  range for WSL machines if you have both.
+
+To remove it:
+
+```powershell
+Remove-NetRoute -DestinationPrefix "192.168.57.11/32" -Confirm:$false
+```
+
+#### How it is set up
 
 To give a machine its own network, the plugin points `/sbin/init` in the guest
 to a script that creates a network namespace and starts systemd in it.
