@@ -357,6 +357,11 @@ the Vagrantfile undoes this at the next `vagrant reload`.
   error`, after any distro stops. WSL keeps one handler for them for all
   distros, and was seen to lose it without this plugin too. `wsl --shutdown`
   brings it back, and stops all distros.
+- **The first connection to an IP address can be slow after WSL restarts.** Windows
+  keeps sending to the old MAC address of WSL for some seconds, a
+  [bug in WSL](https://github.com/microsoft/WSL/issues/42661). Machines with a
+  network of their own announce their addresses when they start, which avoids it.
+  The address of a machine in the shared network can still be slow.
 - **A background process can be gone when the provisioner ends.** If a script
   ends right after starting something with `&`, WSL can stop it before it has
   detached. Use `setsid`, and give it a moment, or wait until it answers:
