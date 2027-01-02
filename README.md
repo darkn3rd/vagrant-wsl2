@@ -452,22 +452,23 @@ A version can't be replaced on RubyGems.org, so run `scripts/smoke.ps1` on
 Windows first. Then:
 
 1. Change `VERSION` in `lib/vagrant-wsl2/version.rb` and merge that to `main`.
-2. On macOS or Linux, in an up-to-date `main`:
+2. In an up-to-date `main` without uncommitted or untracked files:
 
 ```shell
 make release
 ```
 
 It checks that the version can be released, runs the tests and pushes the tag,
-such as `v0.1.0`. The tag starts
+such as `v0.1.0`. It needs bash, git and curl. On Windows, run it in MSYS2, or in
+PowerShell with a default WSL distro that has git and curl. The tag starts
 [release.yml](.github/workflows/release.yml), which tests and builds the gem,
 then publishes that one file to RubyGems.org and as a GitHub release, each with
 a signed attestation. If one of the two is down, the other still goes ahead:
 re-run the failed job later. What is already published is skipped.
 
 If GitHub Actions is down, `make release-manual` publishes from your computer
-instead. It needs a RubyGems.org login and the GitHub CLI, and the gem has no
-attestations.
+instead, on macOS or Linux. It needs a RubyGems.org login and the GitHub CLI, and
+the gem has no attestations.
 
 After each release, [pages.yml](.github/workflows/pages.yml) rebuilds the gem
 repository on GitHub Pages from the gems of all GitHub releases. Run it by hand

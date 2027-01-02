@@ -1,6 +1,7 @@
 # Shortcuts for development and releases. The development recipes only use
 # commands that work the same in cmd.exe and sh, because GNU Make on Windows can
-# use either. The release ones need bash and curl: run them on macOS or Linux.
+# use either. `make release` also needs bash, git and curl: on Windows, run it in
+# MSYS2, or in PowerShell with the bash of WSL. The other release recipes need sh.
 
 NAME := vagrant-wsl2
 VERSION := $(shell ruby -r ./lib/$(NAME)/version -e "print VagrantPlugins::Wsl2::VERSION")
@@ -84,7 +85,7 @@ clean:
 # A release must come from a clean, pushed tree, and its version must not be on
 # RubyGems or tagged yet: a pushed gem version can't be replaced, only yanked.
 check-release:
-	@scripts/check-release $(NAME) "$(VERSION)" $(TAG)
+	@bash scripts/check-release $(NAME) "$(VERSION)" $(TAG)
 
 # gem push asks for an MFA code from your authenticator app
 publish: $(GEM)

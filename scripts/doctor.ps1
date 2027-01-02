@@ -170,7 +170,7 @@ function Test-Development {
     else { Missing Warn 'pwsh (PowerShell 7) is not on PATH (scripts/smoke.ps1)' 'Install it, for example with: mise install' pwsh }
     if (Find gh) { Ok 'gh' }
     else { Missing Warn 'gh is not on PATH (gh attestation verify)' 'Install it, for example with: mise install' gh }
-    Note 'Releases (make release) are made on macOS or Linux.'
+    Note 'make release also needs bash: run it in MSYS2, or with the bash of WSL.'
 }
 
 Write-Host "Checking this computer for $name"
