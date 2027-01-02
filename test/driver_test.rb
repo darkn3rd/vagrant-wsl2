@@ -141,6 +141,23 @@ class DriverTest < Minitest::Test
     assert_equal Wsl2::Driver::NOT_FOUND_RETRIES + 1, never.calls.size
   end
 
+  def test_halt_and_destroy_try_again_too
+    { halt: "--terminate", destroy: "--unregister" }.each do |action, option|
+      answers = [Result.new(nil, "WSL_E_DISTRO_NOT_FOUND", ""), Result.new(0, "", "")]
+      wsl = FakeWsl.new { answers.shift }
+      driver(wsl).public_send(action)
+      assert_equal [[option, "box"]] * 2, wsl.calls.map(&:first)
+
+      never = FakeWsl.new { Result.new(nil, "WSL_E_DISTRO_NOT_FOUND", "") }
+      assert_raises(Wsl2::Errors::WslFailed) { driver(never).public_send(action) }
+      assert_equal Wsl2::Driver::NOT_FOUND_RETRIES + 1, never.calls.size
+
+      other = FakeWsl.new { Result.new(1, "", "Access is denied.") }
+      assert_raises(Wsl2::Errors::WslFailed) { driver(other).public_send(action) }
+      assert_equal 1, other.calls.size
+    end
+  end
+
   def test_user_ids
     ids = ->(out, *who) { driver(FakeWsl.new { Result.new(0, out, "") }).user_ids(*who) }
     assert_equal({ uid: "1000", gid: "33" }, ids.call("uid=1000\ngid=33\n", "vagrant", "www-data"))

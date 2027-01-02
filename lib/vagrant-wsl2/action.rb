@@ -32,9 +32,11 @@ module VagrantPlugins
         I18n.t("vagrant_wsl2.#{key}")
       end
 
+      # Warns about an old WSL first, because that can be why the import fails.
       def self.action_up
         builder.tap do |b|
           b.use ConfigValidate
+          b.use WarnVersion
           b.use Call, UsesBox do |env, b2|
             b2.use HandleBox if env[:result]
             b2.use BoxCheckOutdated if env[:result]
@@ -50,7 +52,6 @@ module VagrantPlugins
       # that an interrupted `vagrant up` didn't mount.
       def self.action_start
         builder.tap do |b|
-          b.use WarnVersion
           b.use Call, IsUp do |env, b2|
             if env[:result]
               b2.use Message, message("already_running")
@@ -90,6 +91,7 @@ module VagrantPlugins
 
       def self.action_reload
         created_only do |b|
+          b.use WarnVersion
           b.use action_halt
           b.use action_start
         end

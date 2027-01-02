@@ -28,7 +28,8 @@ class WarnVersionTest < Minitest::Test
   end
 
   def test_a_tested_or_newer_version
-    ["#{Wsl::TESTED}.0", "3.1.0.0", "3.10.0.0"].each do |version|
+    major, minor = Wsl::TESTED.split(".").map(&:to_i)
+    ["#{Wsl::TESTED}.0", "#{major}.#{minor + 1}.0.0", "#{major}.#{minor + 10}.0.0"].each do |version|
       setup
       assert_empty up("WSL-Version: #{version}\n")
     end

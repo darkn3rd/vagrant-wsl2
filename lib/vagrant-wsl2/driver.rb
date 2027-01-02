@@ -107,16 +107,8 @@ module VagrantPlugins
         command = command.encode(Encoding::UTF_8).b
         run = ["sh", "-c", RUN, "sh", command.bytesize.to_s, shell]
         session = shared ? ["-u", user, "--exec", *run] : session_args(user, run)
-        result = nil
-        (NOT_FOUND_RETRIES + 1).times do |attempt|
-          sleep @retry_delay if attempt.positive?
-          # name! raises if the distro really is gone.
-          result = @wsl.run("-d", name!, *session, stdin: command, &block)
-          return result if result.status
-          break unless result.output.include?(NOT_FOUND)
-
-          @logger.info("WSL did not find #{name}, though it is registered; trying again")
-        end
+        result = until_found { |name| @wsl.run("-d", name, *session, stdin: command, &block) }
+        return result if result.status
 
         raise Errors::WslFailed, command: "wsl.exe -d #{name} -u #{user}", output: result.output
       end
@@ -260,12 +252,12 @@ module VagrantPlugins
 
       # systemd stops its services before the distro goes away.
       def halt
-        @wsl.run!("--terminate", name!)
+        manage("--terminate")
         @private = nil
       end
 
       def destroy
-        @wsl.run!("--unregister", name!)
+        manage("--unregister")
       end
 
       def windows_path(path)
@@ -277,6 +269,29 @@ module VagrantPlugins
       end
 
       private
+
+      # Yields the distro's name to a block that runs wsl.exe, again while WSL
+      # denies that the distro exists. Returns the last result.
+      def until_found
+        result = nil
+        (NOT_FOUND_RETRIES + 1).times do |attempt|
+          sleep @retry_delay if attempt.positive?
+          # name! raises if the distro really is gone.
+          result = yield name!
+          break if result.status || !result.output.include?(NOT_FOUND)
+
+          @logger.info("WSL did not find #{name}, though it is registered; trying again")
+        end
+        result
+      end
+
+      # Runs a wsl.exe command that takes only the distro's name.
+      def manage(option)
+        result = until_found { |name| @wsl.run(option, name) }
+        return result if result.success?
+
+        raise Errors::WslFailed, command: "wsl.exe #{option} #{name}", output: result.output
+      end
 
       # wsl.exe arguments that run a command as user.
       def session_args(user, command)
