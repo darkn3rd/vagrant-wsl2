@@ -25,7 +25,7 @@ Tested on:
 | Windows | CPU | WSL | Vagrant (its Ruby) | vagrant-wsl2 | What was run |
 | --- | --- | --- | --- | --- | --- |
 | 11 Home 10.0.26300 | amd64 | 2.7.11.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with a local build of the `hako/gentoo` box (2026.12.27), with a Gentoo image file, and with Debian 1.26.0.0 from the Microsoft catalog; `scripts/smoke-ports.ps1` passes with that Gentoo box image, Debian 1.26.0.0 and Ubuntu 26.04.1; `scripts/smoke-private.ps1` passes with Debian and that Gentoo box image |
-| 11 Home 10.0.26300 | amd64 | 3.0.5.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1`, `scripts/smoke-multi.ps1`, `scripts/smoke-ports.ps1` and `scripts/smoke-private.ps1` pass with Debian 1.26.0.0 |
+| 11 Home 10.0.26300 | amd64 | 3.0.5.0 | 2.4.9 (3.3.8) | 0.2.0 | `scripts/smoke.ps1`, `scripts/smoke-multi.ps1`, `scripts/smoke-ports.ps1` and `scripts/smoke-private.ps1` pass with Debian 1.26.0.0 |
 | Server 2025 10.0.26100 | amd64 | 3.0.5.0 | 2.4.9 (3.3.8) | 0.1.0 | `scripts/smoke.ps1` passes with the `hako/gentoo` box (2026.12.29) and with Debian 1.26.0.0 from the Microsoft catalog; `vagrant up` downloads and starts `hako/gentoo` from its catalog |
 
 Not tested yet: other distros in the Microsoft catalog, Windows 10, and Windows
@@ -59,7 +59,7 @@ while RubyGems.org is down. A downloaded gem still works then. Each
 [GitHub release](https://github.com/darkn3rd/vagrant-wsl2/releases) has one:
 
 ```powershell
-vagrant plugin install ./vagrant-wsl2-0.1.0.gem --plugin-clean-sources
+vagrant plugin install ./vagrant-wsl2-0.2.0.gem --plugin-clean-sources
 ```
 
 `--plugin-clean-sources` keeps Vagrant from contacting RubyGems.org, which it
@@ -68,7 +68,7 @@ otherwise does in both cases. With the
 release was built by this repository's release workflow:
 
 ```powershell
-gh attestation verify vagrant-wsl2-0.1.0.gem --repo darkn3rd/vagrant-wsl2
+gh attestation verify vagrant-wsl2-0.2.0.gem --repo darkn3rd/vagrant-wsl2
 ```
 
 To install from a checkout instead, with Ruby installed:
