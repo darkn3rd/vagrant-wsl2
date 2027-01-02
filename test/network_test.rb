@@ -25,4 +25,9 @@ class NetworkTest < Minitest::Test
     assert_equal %w[192.168.56.11=192.168.56.0/24 10.1.2.3=10.1.0.0/16 10.9.9.9=10.0.0.0/8], Network.addresses(networks)
     assert_includes Network.private(Network.addresses(networks.first(1))), %(private="192.168.56.11=192.168.56.0/24")
   end
+
+  # Rocky Linux starts it without a PATH, and `ip` is then not found.
+  def test_the_init_script_exports_its_path
+    assert_match(/^export PATH=/, Network::INIT_SCRIPT)
+  end
 end
