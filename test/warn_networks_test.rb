@@ -14,6 +14,8 @@ class WarnNetworksTest < Minitest::Test
     assert_empty warnings([:forwarded_port, { guest: 80, host: 8080, disabled: true }])
     assert_empty warnings([:forwarded_port, { guest: 80, host: 8080 }])
     assert_equal [:udp_ignored], warnings([:forwarded_port, { guest: 53, host: 5353, protocol: "udp" }])
-    assert_equal [:network_ignored], warnings([:private_network, { ip: "10.0.0.2" }])
+    assert_empty warnings([:private_network, { ip: "10.0.0.2" }], [:private_network, { type: "dhcp" }])
+    assert_equal [:address_ignored], warnings([:private_network, { ip: "fd00::2" }])
+    assert_equal [:network_ignored], warnings([:public_network, {}])
   end
 end

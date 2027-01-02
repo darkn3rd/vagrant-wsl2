@@ -18,8 +18,15 @@ scripts/smoke-multi.ps1
 
 .EXAMPLE
 scripts/smoke-multi.ps1 -Distro Ubuntu
+
+.EXAMPLE
+scripts/smoke-multi.ps1 -Image C:\images\gentoo.wsl
 #>
-param([string]$Distro = 'Debian')
+[CmdletBinding(DefaultParameterSetName = 'distro')]
+param(
+    [Parameter(ParameterSetName = 'distro')][string]$Distro = 'Debian',
+    [Parameter(Mandatory, ParameterSetName = 'image')][string]$Image
+)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -70,9 +77,10 @@ try {
     Set-Location $project
     Vagrant-Ok plugin install "$work/vagrant-wsl2.gem"
 
+    $source = if ($Image) { "wsl.image = '$($Image -replace '\\', '/')'" } else { "wsl.distro = '$Distro'" }
     @'
 Vagrant.configure("2") do |config|
-  config.vm.provider(:wsl2) { |wsl| wsl.distro = "DISTRO" }
+  config.vm.provider(:wsl2) { |wsl| SOURCE }
   config.vm.provision "shell", inline: "uname -n > /var/tmp/provisioned"
 
   config.vm.define "web" do |web|
@@ -86,7 +94,7 @@ Vagrant.configure("2") do |config|
     db.vm.synced_folder "db-files", "/srv/files"
   end
 end
-'@ -creplace 'DISTRO', $Distro | Set-Content Vagrantfile
+'@.Replace('SOURCE', $source) | Set-Content Vagrantfile
     Set-Content -NoNewline 'web-files/name.txt' -Value 'web'
     Set-Content -NoNewline 'db-files/name.txt' -Value 'db'
     Set-Content -NoNewline listen.pl -Value @'

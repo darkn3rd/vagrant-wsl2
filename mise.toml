@@ -5,7 +5,7 @@
 [tools]
 ruby = "3.3" # The Ruby inside Vagrant 2.4.9. It comes with minitest and rake.
 gh = "latest" # Releases and `gh attestation verify`
-powershell-core = { version = "7", os = ["windows"] } # scripts/smoke.ps1
+powershell-core = { version = "7", os = ["windows"] } # scripts/smoke*.ps1
 make = { version = "latest", os = ["windows"] } # macOS and Linux have their own
 
 [settings]
@@ -46,6 +46,22 @@ run = "make uninstall"
 [tasks.smoke]
 description = "Test a real machine, Windows only. Takes DISTRO=name, IMAGE=file or BOX=file"
 run = "make smoke"
+
+[tasks.smoke-multi]
+description = "The same with two machines in one project. Takes DISTRO or IMAGE"
+run = "make smoke-multi"
+
+[tasks.smoke-ports]
+description = "The same with two projects that both use port 80. Takes DISTRO or IMAGE"
+run = "make smoke-ports"
+
+[tasks.smoke-private]
+description = "The same with machines on a private_network. Takes DISTRO or IMAGE"
+run = "make smoke-private"
+
+[tasks.smoke-all]
+description = "All four smoke tests, until one fails. Takes DISTRO or IMAGE"
+run = "make smoke-all"
 
 [tasks.clean]
 description = "Delete pkg/"

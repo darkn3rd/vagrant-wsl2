@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "ipaddr"
+
 module VagrantPlugins
   module Wsl2
     # Shell scripts that give a distro a network of its own.
@@ -23,12 +25,16 @@ module VagrantPlugins
       # because Windows remembers the MAC address of one it has seen, and that
       # changes when the WSL VM restarts.
       # Whatever goes wrong, systemd still starts.
+      #
+      # An address of a private_network is added here rather than by `vagrant
+      # up`, so that a service can already listen on it when it starts.
       INIT_SCRIPT = <<~'SH'.gsub("@DIR@", DIR).gsub("@LOG@", LOG).freeze
         #!/bin/sh
         # Installed by vagrant-wsl2. Starts systemd in a network namespace of
         # its own, so that this distro can use the same ports as others.
         PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         dir=@DIR@
+        private="@PRIVATE@"
 
         if [ "$1" = --set-up-network ]; then
           set -ex
@@ -79,7 +85,24 @@ module VagrantPlugins
             ip link set lo up
             ip link set eth0 up
             ip addr add $address/32 dev eth0
-            ip route add default via 198.18.0.1 dev eth0 onlink"
+            ip route add default via 198.18.0.1 dev eth0 onlink src $address"
+
+          for network in $private; do
+            address=${network%%=*}
+            # The link of a machine that just stopped can take a moment to go.
+            tries=0
+            until ip route add $address/32 dev vgr$n; do
+              tries=$((tries + 1))
+              if [ $tries -gt 50 ]; then
+                echo $address > $dir/taken
+                exit 1
+              fi
+              sleep 0.1
+            done
+            nsenter --net=$dir/guest sh -exc "
+              ip addr add $address/32 dev eth0
+              ip route replace ${network#*=} via 198.18.0.1 dev eth0 onlink src $address"
+          done
           exit 0
         fi
 
@@ -122,35 +145,73 @@ module VagrantPlugins
         fi
       SH
 
-      PRIVATE = <<~SH
-        no() { echo "$*" >&2; exit #{UNSUPPORTED}; }
-        [ -d /run/systemd/system ] || no "it does not run systemd"
-        case "$(readlink -f /sbin/init)" in
-          /usr/lib/systemd/systemd|/lib/systemd/systemd|#{INIT}) ;;
-          *) no "its /sbin/init is not systemd" ;;
-        esac
-        [ -x /usr/lib/systemd/systemd-socket-proxyd ] || [ -x /lib/systemd/systemd-socket-proxyd ] ||
-          no "it has no systemd-socket-proxyd"
-        for tool in ip sed cut nsenter unshare chroot mount systemd-run; do
-          command -v $tool >/dev/null || no "it has no $tool command"
-        done
-        mode=$(wslinfo --networking-mode 2>/dev/null || echo nat)
-        [ "$mode" = nat ] || no "WSL uses the networking mode '$mode', and only 'nat' is supported"
+      def self.private(addresses = [])
+        <<~SH
+          no() { echo "$*" >&2; exit #{UNSUPPORTED}; }
+          [ -d /run/systemd/system ] || no "it does not run systemd"
+          case "$(readlink -f /sbin/init)" in
+            /usr/lib/systemd/systemd|/lib/systemd/systemd|#{INIT}) ;;
+            *) no "its /sbin/init is not systemd" ;;
+          esac
+          [ -x /usr/lib/systemd/systemd-socket-proxyd ] || [ -x /lib/systemd/systemd-socket-proxyd ] ||
+            no "it has no systemd-socket-proxyd"
+          for tool in ip sed cut nsenter unshare chroot mount systemd-run; do
+            command -v $tool >/dev/null || no "it has no $tool command"
+          done
+          mode=$(wslinfo --networking-mode 2>/dev/null || echo nat)
+          [ "$mode" = nat ] || no "WSL uses the networking mode '$mode', and only 'nat' is supported"
 
-        set -e
-        new=$(cat <<'INIT_SCRIPT'
-        #{INIT_SCRIPT.rstrip}
-        INIT_SCRIPT
-        )
-        if [ "$(readlink /sbin/init)" != #{INIT} ] || [ "$(cat #{INIT})" != "$new" ]; then
-          mkdir -p #{File.dirname(INIT)}
-          printf '%s\\n' "$new" > #{INIT}
-          chmod 755 #{INIT}
-          ln -s #{INIT} /sbin/init.vagrant
-          mv -f /sbin/init.vagrant /sbin/init
-          echo changed
-        fi
-      SH
+          set -e
+          new=$(cat <<'INIT_SCRIPT'
+          #{INIT_SCRIPT.sub("@PRIVATE@", addresses.join(" ")).rstrip}
+          INIT_SCRIPT
+          )
+          if [ "$(readlink /sbin/init)" != #{INIT} ] || [ "$(cat #{INIT})" != "$new" ]; then
+            mkdir -p #{File.dirname(INIT)}
+            printf '%s\\n' "$new" > #{INIT}
+            chmod 755 #{INIT}
+            ln -s #{INIT} /sbin/init.vagrant
+            mv -f /sbin/init.vagrant /sbin/init
+            echo changed
+          fi
+        SH
+      end
+
+      # Whether the machine needs a network of its own. WSL already offers every
+      # port in the shared one under its own number.
+      def self.own?(networks)
+        ports(networks).any? { |options| options[:guest].to_i != options[:host].to_i } || private_networks(networks).any?
+      end
+
+      def self.ports(networks)
+        enabled(networks, :forwarded_port).reject { |options| options[:id].to_s == "ssh" || options[:protocol].to_s == "udp" }
+      end
+
+      def self.private_networks(networks)
+        enabled(networks, :private_network).select { |options| options[:ip].nil? || subnet(options) }
+      end
+
+      # What the script above adds: address=subnet. Without a fixed address,
+      # the one that every machine with its own network has is enough.
+      def self.addresses(networks)
+        private_networks(networks).filter_map { |options| "#{options[:ip]}=#{subnet(options)}" if options[:ip] }
+      end
+
+      # nil when it isn't an IPv4 network.
+      def self.subnet(options)
+        ip = IPAddr.new(options[:ip].to_s)
+        return unless ip.ipv4? && options[:ip].to_s !~ %r{/}
+
+        subnet = ip.mask(options[:netmask]&.to_s || "255.255.255.0")
+        "#{subnet}/#{subnet.prefix}"
+      rescue IPAddr::Error
+        nil
+      end
+
+      def self.enabled(networks, wanted)
+        networks.filter_map { |type, options| options if type == wanted && !options[:disabled] }
+      end
+      private_class_method :enabled
 
       # Runs "$@" after the first argument, a user, in the distro's own network.
       # Only root can enter it, so this starts as root and then sets what WSL

@@ -9,15 +9,18 @@ GEM := pkg/$(NAME)-$(VERSION).gem
 SOURCES := $(NAME).gemspec README.md LICENSE \
 	$(wildcard lib/*.rb lib/*/*.rb lib/*/*/*.rb locales/*.yml)
 
-# What `make smoke` creates its machine from. BOX wins over IMAGE, then DISTRO.
+# What the smoke tests create their machines from. BOX wins over IMAGE, then
+# DISTRO. Only `make smoke` takes a BOX.
 DISTRO ?= Debian
 IMAGE ?=
 BOX ?=
 
 SMOKE_SOURCE = $(if $(BOX),-Box "$(BOX)",$(if $(IMAGE),-Image "$(IMAGE)",-Distro "$(DISTRO)"))
+SMOKE_NO_BOX = $(if $(BOX),$(error BOX only works with `make smoke`, use IMAGE or DISTRO),$(SMOKE_SOURCE))
 
 .DEFAULT_GOAL := help
-.PHONY: help doctor test build install uninstall smoke clean \
+.PHONY: help doctor test build install uninstall clean \
+	smoke smoke-multi smoke-ports smoke-private smoke-all \
 	check-release publish tag github-release release release-manual
 
 help:
@@ -27,6 +30,10 @@ help:
 	@echo make install    - build the gem and install it into Vagrant
 	@echo make uninstall  - remove the plugin from Vagrant
 	@echo make smoke      - test a real machine, Windows only: DISTRO=name, IMAGE=file or BOX=file
+	@echo make smoke-multi   - the same with two machines in one project: DISTRO or IMAGE
+	@echo make smoke-ports   - the same with two projects that both use port 80: DISTRO or IMAGE
+	@echo make smoke-private - the same with machines on a private_network: DISTRO or IMAGE
+	@echo make smoke-all     - all four smoke tests, until one fails: DISTRO or IMAGE
 	@echo make clean      - delete the pkg folder
 	@echo make check-release  - check that $(VERSION) can be released
 	@echo make publish        - push $(GEM) to RubyGems
@@ -60,6 +67,16 @@ uninstall:
 
 smoke:
 	pwsh -NoProfile -File scripts/smoke.ps1 $(SMOKE_SOURCE)
+
+smoke-multi smoke-ports smoke-private:
+	pwsh -NoProfile -File scripts/$@.ps1 $(SMOKE_NO_BOX)
+
+# One recipe, so that they run one at a time with `make -j` too
+smoke-all:
+	pwsh -NoProfile -File scripts/smoke.ps1 $(SMOKE_NO_BOX)
+	pwsh -NoProfile -File scripts/smoke-multi.ps1 $(SMOKE_NO_BOX)
+	pwsh -NoProfile -File scripts/smoke-ports.ps1 $(SMOKE_NO_BOX)
+	pwsh -NoProfile -File scripts/smoke-private.ps1 $(SMOKE_NO_BOX)
 
 clean:
 	ruby -rfileutils -e "FileUtils.rm_rf 'pkg'"

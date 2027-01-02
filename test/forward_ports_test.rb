@@ -54,9 +54,13 @@ class ForwardPortsTest < Minitest::Test
   end
 
   def test_leaves_the_network_alone_when_no_number_changes
-    refute ForwardPorts.needed?([port(80, 80), port(22, 2222, id: "ssh"), port(53, 5353, protocol: "udp"),
-                                 port(80, 8080, disabled: true), [:private_network, { ip: "10.0.0.2" }]])
     assert_equal [[], []], up([port(80, 80)], taken: [80])
+  end
+
+  # Nothing in its own network is on the Windows localhost by itself.
+  def test_forwards_an_unchanged_number_from_a_private_network
+    calls, = up([port(80, 80), [:private_network, { ip: "192.168.56.11" }]])
+    assert_equal [[80, 80, "127.0.0.1:80"]], calls
   end
 
   def test_a_port_in_use
@@ -79,8 +83,8 @@ class ForwardPortsTest < Minitest::Test
     shared = -> { FakeDriver.new(private: false) }
     calls, warnings = up([port(80, 8080)], driver: shared.call, wsl2_network_blocked: "no ip")
     assert_empty calls
-    assert_match(/ports_blocked.*no ip/, warnings.first)
+    assert_match(/network_blocked.*no ip/, warnings.first)
     _, warnings = up([port(80, 8080)], driver: shared.call)
-    assert_match(/ports_need_reload/, warnings.first)
+    assert_match(/network_needs_reload/, warnings.first)
   end
 end

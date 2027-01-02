@@ -13,8 +13,9 @@ module VagrantPlugins
           driver = machine.provider.driver
           env[:ui].info(I18n.t("vagrant_wsl2.starting", name: driver.name))
           driver.configure(self.class.settings(machine))
+          networks = machine.config.vm.networks
           env[:wsl2_network_blocked] =
-            driver.configure_network(private: ForwardPorts.needed?(machine.config.vm.networks))
+            driver.configure_network(private: Network.own?(networks), addresses: Network.addresses(networks))
           driver.keep_running
           @app.call(env)
         end

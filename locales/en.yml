@@ -22,6 +22,9 @@ en:
       %{message}
     network_ignored: |-
       The wsl2 provider does not support `%{type}`, so it has no effect.
+    address_ignored: |-
+      The `private_network` with address '%{ip}' was ignored: only IPv4 addresses
+      are supported.
     udp_ignored: |-
       UDP port %{guest} was not forwarded: WSL only offers TCP ports to Windows.
     port_forwarded: "localhost:%{host} => port %{guest} in the guest"
@@ -29,14 +32,15 @@ en:
     port_unreachable: |-
       Windows can't connect to localhost:%{host} yet. If that doesn't change,
       check that %UserProfile%\.wslconfig doesn't turn off localhostForwarding.
-    ports_need_reload: |-
-      The machine was started without a network of its own, so its ports were
-      not forwarded. Run `vagrant reload`.
-    ports_blocked: |-
-      Ports were not forwarded to other numbers, because the distro can't have a
-      network of its own: %{reason}.
+    network_needs_reload: |-
+      The machine was started without a network of its own, so its forwarded
+      ports and private addresses don't work yet. Run `vagrant reload`.
+    network_blocked: |-
+      The distro can't have a network of its own: %{reason}.
 
-      WSL offers each port on the Windows localhost under its own number.
+      It stays in the one that all WSL distros share, without the addresses from
+      `private_network`. WSL offers its ports on the Windows localhost under
+      their own numbers, not the ones from `forwarded_port`.
 
     states:
       short_running: "running"
@@ -120,6 +124,9 @@ en:
         it, remove it before you try again:
 
           wsl --unregister %{name}
+      address_in_use: |-
+        Another running machine has the address %{ip}. Stop it with `vagrant
+        halt`, or change the `private_network` address in the Vagrantfile.
       port_in_use: |-
         Port %{host} is in use on Windows, so port %{guest} of the guest can't be
         forwarded to it. Close the program that uses it, change `host` in the

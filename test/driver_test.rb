@@ -90,7 +90,7 @@ class DriverTest < Minitest::Test
   end
 
   def test_configure_network
-    changed = ->(private) { FakeWsl.new(private: private) { |_, stdin| Result.new(0, "changed\n", "") if stdin } }
+    changed = ->(private) { FakeWsl.new(private: private) { |_, stdin| Result.new(0, "changed\n", "") unless stdin.nil? || stdin.start_with?("cat ") } }
     wsl = changed.call(true)
     assert_nil driver(wsl).configure_network(private: true)
     assert_equal ["--terminate", "box"], wsl.calls.last.first
@@ -100,9 +100,18 @@ class DriverTest < Minitest::Test
     assert_nil driver(wsl).configure_network(private: false)
     assert_equal [Wsl2::Network::SHARED], wsl.calls.map(&:last)
 
-    wsl = FakeWsl.new { |_, stdin| Result.new(3, "", "no ip\n") if stdin == Wsl2::Network::PRIVATE }
+    wsl = FakeWsl.new { |_, stdin| Result.new(3, "", "no ip\n") if stdin == Wsl2::Network.private }
     assert_equal "no ip", driver(wsl).configure_network(private: true)
     assert_equal Wsl2::Network::SHARED, wsl.calls.last.last
+  end
+
+  def test_configure_network_stops_when_the_address_is_taken
+    wsl = FakeWsl.new { |_, stdin| Result.new(0, "192.168.56.11\n", "") if stdin&.start_with?("cat ") }
+    error = assert_raises(Wsl2::Errors::AddressInUse) do
+      driver(wsl).configure_network(private: true, addresses: ["192.168.56.11=192.168.56.0/24"])
+    end
+    assert_equal({ ip: "192.168.56.11" }, error.extra_data)
+    assert_equal ["--terminate", "box"], wsl.calls.last.first
   end
 
   def test_forwarded
