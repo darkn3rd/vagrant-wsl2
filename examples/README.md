@@ -66,6 +66,7 @@ make ssh-web01
   `IMAGE_URL=https://...`. `make clean` deletes it.
 - **2x-univm/wsl2-virtualbox** needs VirtualBox.
 - **2x-univm/wsl2-hyperv** needs Hyper-V, which Windows Home doesn't have, and a
-  terminal that is an administrator.
+  terminal that is an administrator. Windows Server has no `Default Switch`:
+  set `bridge` in `web02/Vagrantfile` to a switch of yours whose network has DHCP.
 - **mmvm/private-network:** to open the web servers from Windows without `lb`,
   uncomment `wsl.route = true`. Windows then asks for permission.
