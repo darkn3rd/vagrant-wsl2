@@ -79,10 +79,12 @@ module VagrantPlugins
           echo 1 > /proc/sys/net/ipv4/ip_forward
           echo 1 > /proc/sys/net/ipv4/conf/eth0/proxy_arp
 
-          # Windows remembers the MAC address that an address had before the WSL VM
-          # restarted, and keeps sending there for some 9 seconds. With
-          # arp_notify, Linux announces the addresses of eth0 when its MAC address
-          # is set, also when it stays the same.
+          # Workaround for https://github.com/microsoft/WSL/issues/42661: Windows
+          # remembers the MAC address that an address had before the WSL VM
+          # restarted, and keeps sending there for some 9 seconds.
+          # With arp_notify, Linux announces the addresses of eth0 when its MAC
+          # address is set, also when it stays the same. Once WSL has a fix,
+          # arp_notify and announce can go.
           echo 1 > /proc/sys/net/ipv4/conf/eth0/arp_notify
           announce() {
             ip addr add $1/32 dev eth0
