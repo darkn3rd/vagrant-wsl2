@@ -1,0 +1,36 @@
+# A web server on Hyper-V. The hyperv provider of Vagrant ignores forwarded
+# ports, so the page is on the address of the machine. `vagrant up` prints it.
+
+# Without this, Vagrant uses VirtualBox when Hyper-V is missing.
+ENV["VAGRANT_DEFAULT_PROVIDER"] = "hyperv"
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "hako/gentoo"
+  config.vm.box_url = "https://darkn3rd.github.io/hako/gentoo.json"
+  config.vm.network "public_network", bridge: "Default Switch"
+  # Hyper-V shares folders with SMB, which asks for your Windows password.
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+  config.vm.provider :hyperv
+
+  # Python is part of Gentoo, so nothing has to be compiled. The name is set here
+  # because config.vm.hostname of Vagrant 2.4.9 fails with the systemd of Gentoo.
+  config.vm.provision "shell", inline: <<~SH
+    set -e
+    hostnamectl hostname web02
+    mkdir -p /srv/www
+    echo "hello from $(uname -n)" > /srv/www/index.html
+    cat > /etc/systemd/system/web.service <<'UNIT'
+    [Service]
+    ExecStart=/usr/bin/env python3 -m http.server 80 --directory /srv/www
+    [Install]
+    WantedBy=multi-user.target
+    UNIT
+    systemctl enable --now web
+    # systemd doesn't wait until Python listens, and `make test` may come right after.
+    curl --fail --silent --show-error --output /dev/null --retry 10 --retry-delay 1 --retry-connrefused http://localhost
+  SH
+  # The address can change at each start. The file is for `make test`.
+  config.vm.provision "shell", run: "always", inline: <<~'SH'
+    ip -4 -o addr show scope global | sed -n '1s,.*inet \([0-9.]*\)/.*,url = http://\1/,p' | tee /etc/web-url
+  SH
+end

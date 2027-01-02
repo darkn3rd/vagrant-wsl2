@@ -1,0 +1,74 @@
+# Three web servers and a load balancer, with addresses from the range of WSL.
+# Windows can already reach that range, so each machine opens in a browser
+# without a forwarded port or administrator rights. `vagrant up` prints the
+# addresses.
+#
+# The range differs between computers and can change when Windows restarts, so
+# it is looked up each time.
+require "ipaddr"
+require "win32/registry"
+
+# WSL writes the range it uses here, for example 172.29.16.0/20.
+RANGE = begin
+  key = 'Software\Microsoft\Windows\CurrentVersion\Lxss'
+  Win32::Registry::HKEY_LOCAL_MACHINE.open(key) { |lxss| IPAddr.new(lxss["NatNetwork"]) }
+rescue Win32::Registry::Error
+  abort "The range of WSL is unknown. Start any WSL distro once, then try again."
+end
+
+# The address at this position in the range. WSL gives its own addresses out at
+# random, so one of these can be taken: then change the positions.
+def address(position)
+  IPAddr.new(RANGE.to_i + position, Socket::AF_INET).to_s
+end
+
+WEB = { "web01" => address(1011), "web02" => address(1012), "web03" => address(1013) }
+LB = address(1010)
+
+INSTALL = <<~SH
+  set -e
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update -qq
+  apt-get install -y -qq nginx
+SH
+
+Vagrant.configure("2") do |config|
+  config.vm.provider(:wsl2) { |wsl| wsl.distro = "Debian" }
+
+  WEB.each do |name, ip|
+    config.vm.define name do |web|
+      web.vm.hostname = name
+      web.vm.network "private_network", ip: ip, netmask: RANGE.prefix
+      web.vm.provision "shell", inline: <<~SH
+        #{INSTALL}
+        echo "hello from $(uname -n)" > /var/www/html/index.html
+      SH
+    end
+  end
+
+  config.vm.define "lb" do |lb|
+    lb.vm.hostname = "lb"
+    lb.vm.network "private_network", ip: LB, netmask: RANGE.prefix
+    lb.vm.provision "shell", inline: INSTALL
+    # Runs at each `vagrant up`, because the addresses can be new.
+    lb.vm.provision "shell", run: "always", inline: <<~SH
+      set -e
+      # The zone lets all nginx processes take turns together.
+      cat > /etc/nginx/sites-available/default <<'CONF'
+      upstream web {
+        zone web 64k;
+        #{WEB.values.map { |ip| "server #{ip};" }.join(" ")}
+      }
+      server {
+        listen 80;
+        location / { proxy_pass http://web; }
+      }
+      CONF
+      systemctl reload nginx
+      # For `make test`: each web server, then lb three times
+      cat > /etc/web-urls <<'URLS'
+      #{[*WEB.values, LB, LB, LB].map { |ip| "url = http://#{ip}/" }.join("\n")}
+      URLS
+    SH
+  end
+end
