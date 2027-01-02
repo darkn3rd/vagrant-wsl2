@@ -18,5 +18,7 @@ Vagrant.configure("2") do |config|
     WantedBy=multi-user.target
     UNIT
     systemctl enable --now web
+    # systemd doesn't wait until Python listens, and `make test` may come right after.
+    curl --fail --silent --show-error --output /dev/null --retry 10 --retry-delay 1 --retry-connrefused http://localhost
   SH
 end
