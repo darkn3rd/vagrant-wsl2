@@ -310,7 +310,6 @@ New-NetRoute -DestinationPrefix "192.168.57.11/32" -InterfaceAlias "vEthernet (W
   `(Get-NetAdapter -IncludeHidden -Name "vEthernet (WSL*").Name`
 - The route stays when the machine or WSL restarts, and after `vagrant destroy`,
   but not when Windows restarts.
-- After WSL restarts, the first request can time out.
 - VirtualBox often uses `192.168.56.x` for its own host-only network. Use another
   range for WSL machines if you have both.
 
