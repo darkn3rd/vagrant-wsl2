@@ -38,7 +38,7 @@ body:
     attributes:
       label: vagrant-wsl2 version
       description: Run `vagrant plugin list`.
-      placeholder: 0.1.0
+      placeholder: 0.2.0
     validations:
       required: true
   - type: textarea
