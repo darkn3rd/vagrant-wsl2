@@ -1,6 +1,7 @@
 # Tools for working on the plugin: run `mise install`, then `mise run deps`.
 # mise has no Vagrant tool, so deps uses Homebrew or Chocolatey. Using the plugin
-# also needs WSL, which comes with Windows. The other tasks run the Makefile.
+# also needs WSL, which mise can't install either: `mise run update-wsl` updates
+# it. The other tasks run the Makefile.
 
 [tools]
 ruby = "3.3" # The Ruby inside Vagrant 2.4.9. It comes with minitest and rake.
@@ -16,6 +17,13 @@ task.run_auto_install = false
 description = "Install Vagrant if it's missing"
 run = "command -v vagrant >/dev/null || brew install --cask vagrant"
 run_windows = '''powershell.exe -NoProfile -Command "if (-not (Get-Command vagrant.exe -ErrorAction SilentlyContinue)) { if (-not (Get-Command choco.exe -ErrorAction SilentlyContinue)) { Write-Error 'Chocolatey is required to install Vagrant.'; exit 1 }; choco.exe install vagrant -y; exit $LASTEXITCODE }"'''
+
+# Not in deps, because it stops every running distro
+[tasks.update-wsl]
+description = "Update WSL, Windows only. Stops all distros and asks for administrator permission"
+run = "echo 'WSL is only on Windows' >&2; exit 1"
+run_windows = "wsl.exe --update"
+raw = true
 
 [tasks.doctor]
 description = "Check the tools and setup on this computer"

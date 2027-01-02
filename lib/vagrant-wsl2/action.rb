@@ -22,6 +22,7 @@ module VagrantPlugins
       autoload :Start,           action_root.join("start")
       autoload :UsesBox,         action_root.join("uses_box")
       autoload :WarnNetworks,    action_root.join("warn_networks")
+      autoload :WarnVersion,     action_root.join("warn_version")
 
       def self.builder
         Vagrant::Action::Builder.new
@@ -31,9 +32,11 @@ module VagrantPlugins
         I18n.t("vagrant_wsl2.#{key}")
       end
 
+      # Warns about an old WSL first, because that can be why the import fails.
       def self.action_up
         builder.tap do |b|
           b.use ConfigValidate
+          b.use WarnVersion
           b.use Call, UsesBox do |env, b2|
             b2.use HandleBox if env[:result]
             b2.use BoxCheckOutdated if env[:result]
@@ -88,6 +91,7 @@ module VagrantPlugins
 
       def self.action_reload
         created_only do |b|
+          b.use WarnVersion
           b.use action_halt
           b.use action_start
         end
