@@ -27,6 +27,7 @@ class ConfigTest < Minitest::Test
     refute_empty errors(name: "-d")
     refute_empty errors(image_checksum: "abc")
     refute_empty errors(systemd: "yes")
+    refute_empty errors(route: "192.168.57.0/24")
     refute_empty errors(conf: { "boot" => "x" })
     refute_empty errors(conf: { "boot" => { "command" => "a\nb" } })
   end

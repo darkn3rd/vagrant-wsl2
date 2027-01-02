@@ -26,6 +26,8 @@ module VagrantPlugins
       attr_accessor :conf
       # Catalog that wsl.distro is looked up in.
       attr_accessor :catalog_url
+      # Add routes to the private_network addresses in Windows.
+      attr_accessor :route
 
       def initialize
         @distro         = UNSET_VALUE
@@ -36,6 +38,7 @@ module VagrantPlugins
         @systemd        = UNSET_VALUE
         @conf           = UNSET_VALUE
         @catalog_url    = UNSET_VALUE
+        @route          = UNSET_VALUE
       end
 
       def finalize!
@@ -47,6 +50,7 @@ module VagrantPlugins
         @systemd        = nil if @systemd == UNSET_VALUE
         @conf           = {} if @conf == UNSET_VALUE
         @catalog_url    = CATALOG_URL if @catalog_url == UNSET_VALUE
+        @route          = false if @route == UNSET_VALUE
       end
 
       # Whether the machine comes from config.vm.box.
@@ -64,6 +68,7 @@ module VagrantPlugins
           unless @image_checksum.nil? || @image_checksum.to_s.match?(/\A\h{64}\z/)
         errors << "wsl2.systemd must be true, false or nil" \
           unless [true, false, nil].include?(@systemd)
+        errors << "wsl2.route must be true or false" unless [true, false].include?(@route)
         errors << "wsl2.conf must look like { \"section\" => { \"key\" => value } }, " \
                   "each value on one line" unless conf_valid?
 

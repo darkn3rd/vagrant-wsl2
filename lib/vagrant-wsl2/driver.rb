@@ -163,6 +163,11 @@ module VagrantPlugins
         @private
       end
 
+      # The IPv4 addresses that the running distro has in its own network.
+      def addresses
+        execute!("ip -4 -o addr show dev eth0").stdout.scan(%r{ inet ([\d.]+)/}).flatten
+      end
+
       # Gives the distro its own network or puts it back in the shared one,
       # which takes effect when it starts, so a change stops the distro.
       # Returns the reason when it can't have its own.

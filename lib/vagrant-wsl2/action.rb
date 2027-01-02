@@ -9,6 +9,7 @@ module VagrantPlugins
       include Vagrant::Action::Builtin
 
       action_root = Pathname.new(File.expand_path("action", __dir__))
+      autoload :AddRoutes,       action_root.join("add_routes")
       autoload :Destroy,         action_root.join("destroy")
       autoload :EnsureUser,      action_root.join("ensure_user")
       autoload :ForwardPorts,    action_root.join("forward_ports")
@@ -54,6 +55,7 @@ module VagrantPlugins
               b2.use Provision
               b2.use SyncedFolders
               b2.use EnsureUser
+              b2.use AddRoutes
               b2.use ForwardPorts
               b2.use WaitForCommunicator, [:running]
               next
@@ -64,6 +66,7 @@ module VagrantPlugins
             b2.use SyncedFolders
             b2.use WarnNetworks
             b2.use EnsureUser
+            b2.use AddRoutes
             b2.use ForwardPorts
             b2.use Start
             b2.use WaitForCommunicator, [:running]
